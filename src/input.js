@@ -3,7 +3,7 @@
 //
 // Chaufför:  vänster spak styr, RT eller A gasar, LT bromsar/backar, B byter buss.
 // Bussvärd:  vänster spak går, A hjälper passagerare, X ger klartecken.
-// Båda:      Y fotar, LB/RB byter roll, Back ställer upp konerna.
+// Båda:      Y fotar, Start (håll in) byter roll, Back ställer upp konerna.
 
 const DEADZONE = 0.15;
 
@@ -63,7 +63,8 @@ export function pollInput() {
       out.back = b(1);
       out.bell = b(2);
       out.photo = b(3);
-      out.swap = b(4) || b(5);
+      out.swap = b(9); // Start (hålls in en stund, se main)
+      out.nonStandard = pad.mapping !== 'standard';
       out.reset = b(8);
     }
 
@@ -89,4 +90,9 @@ export function pollInput() {
     out.active = out.source !== null;
     return out;
   });
+}
+
+/** Sant när Back + Start hålls in på någon handkontroll (laddar om sidan). */
+export function reloadHeld() {
+  return livePads().some((p) => p.buttons[8]?.pressed && p.buttons[9]?.pressed);
 }

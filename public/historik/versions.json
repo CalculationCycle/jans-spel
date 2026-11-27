@@ -70,13 +70,25 @@
   {
     "version": 7,
     "date": "27 november 2026",
-    "time": "20:40",
+    "time": "19:35",
     "title": "Chaufför och bussvärd",
     "text": "Nu är det ett samarbetsspel. En kör bussen, den andra är bussvärd och ser bussen inifrån i en egen ruta: kollar biljetter, säger till den som ställer sig upp, väcker den som somnat och ger klartecken för avgång. Tre hållplatser med väntande passagerare. Kör chauffören ryckigt ramlar folk omkull. Bussarna står i ett riktigt garage som man kör ut ur, lacken är blank och rutorna speglar himlen.",
     "images": [
       "v7-1.png",
       "v7-2.png",
       "v7-3.png"
+    ],
+    "sha": "f756dc4835d328eea2d918b5d6fc9cf10daa33ff"
+  },
+  {
+    "version": 8,
+    "date": "27 november 2026",
+    "time": "20:15",
+    "title": "Förarvy och säkrare rollbyte",
+    "text": "Chauffören sitter nu bakom ratten: man ser toppen av ratten, instrumentbrädan och vägen framåt, och en liten karta visar var hållplatserna ligger. Rollbytet flyttades från axelknapparna, som var lätta att komma åt av misstag, till att hålla in Start en stund. Dörrar och stolpar som flimrade mot glaset är lagade, liksom sätenas kanter. Och sidan går att ladda om från soffan: håll in Back + Start.",
+    "images": [
+      "v8-1.png",
+      "v8-2.png"
     ]
   }
 ]

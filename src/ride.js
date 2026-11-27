@@ -92,7 +92,7 @@ export class Ride {
         for (const o of offsets) {
           const v = sideSign * o;
           const seat = ink(box(0.44, 0.42, 0.4, fabric[row % 2], u, 0.21, v), 0.03);
-          seat.add(box(0.1, 0.6, 0.4, fabric[row % 2], -0.22, 0.4, 0));
+          seat.add(ink(box(0.1, 0.56, 0.36, fabric[row % 2], -0.16, 0.5, 0), 0.03)); // ryggstöd, helt ovanpå sitsen
           root.add(seat);
           this.seats.push({ u, v, taken: null });
         }

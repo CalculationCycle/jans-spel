@@ -3,34 +3,33 @@ const { chromium } = require('playwright');
   const S = process.argv[2];
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.route('**/moln.json', r => r.fulfill({ body: '{}' }));
-  await p.goto('http://localhost:4173/#debug'); await p.waitForTimeout(3000);
-  await p.screenshot({ path: S + '/d0.png' });
-  await p.keyboard.press('KeyD', { delay: 120 }); await p.waitForTimeout(800);
-  await p.keyboard.press('ArrowLeft', { delay: 120 }); await p.waitForTimeout(2500);
-  await p.screenshot({ path: S + '/d1.png' });
-  await p.keyboard.press('Space', { delay: 120 }); await p.waitForTimeout(500);
-  const st = () => p.evaluate(() => { const r = window.__game.ride; return { open: r.doorsOpen, n: r.onboard, q: r.boardQueue.length, score: r.score, clear: r.clearFor, states: r.passengers.map(x => x.state + (x.ticket ? '' : '?') + '>' + x.dest.name) }; });
-  const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { const s = await st(); if (fn(s)) return s; await p.waitForTimeout(500); } return st(); };
-  await p.evaluate(() => window.__game.bus.place(-5, 43.5, Math.PI / 2));
-  console.log('boarded', await until(s => s.open && s.n > 0 && s.q === 0 && s.clear > 0.2, 60000));
-  await p.screenshot({ path: S + '/d2.png' });
-  await p.keyboard.press('KeyL', { delay: 150 });
-  console.log('rang', await until(s => !s.open, 8000));
-  // Biljettkontroll på alla
-  for (let i = 0; i < 4; i++) {
-    await p.evaluate((i) => { const r = window.__game.ride; const q = r.passengers[i]; if (q) { r.host.u = Math.min(q.u, r.len - 1.5); r.host.v = 0; } }, i);
-    await p.waitForTimeout(300);
-    await p.keyboard.press('Enter', { delay: 150 }); await p.waitForTimeout(300);
-  }
-  const s1 = await until(s => s.states.every(x => x.startsWith('seated')), 60000);
-  console.log('checked', s1);
-  await p.screenshot({ path: S + '/d3.png' });
-  const before = s1.n;
-  await p.evaluate(() => { const g = window.__game; const d = g.ride.passengers[0].dest; g.bus.place(d.x, d.z + 5, Math.PI); });
-  console.log('alighted', await until(s => s.n < before && !s.states.some(x => x.startsWith('leave')), 90000));
-  await p.screenshot({ path: S + '/d4.png' });
+  await p.addInitScript(() => {
+    window.__mk = (i) => ({ index: i, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+    window.__pads = [null, null, null, null];
+    navigator.getGamepads = () => window.__pads;
+  });
+  const press = (i, btn, on = true) => p.evaluate(([i, btn, on]) => { window.__pads[i] ??= window.__mk(i); window.__pads[i].buttons[btn] = { pressed: on, value: on ? 1 : 0 }; }, [i, btn, on]);
+  const who = () => p.$eval('#driverBox', e => e.innerText.split('\n')[0]);
+  await p.goto('http://localhost:4173/#debug'); await p.waitForTimeout(2500);
+  await press(0, 0); await p.waitForTimeout(600); await press(0, 0, false); await p.waitForTimeout(600);
+  await press(0, 0); await p.waitForTimeout(600); await press(0, 0, false);
+  await press(0, 7); await p.waitForTimeout(9000);
+  await p.screenshot({ path: S + '/f1.png' });   // ensam, förarvy, på väg ut ur garaget
+  await press(1, 0); await p.waitForTimeout(600); await press(1, 0, false);
+  await p.evaluate(() => { window.__pads[0].axes = [0.8, 0, 0, 0]; }); await p.waitForTimeout(6000);
+  await p.screenshot({ path: S + '/f2.png' });   // två spelare, svänger
+  await press(0, 7, false); await p.evaluate(() => { window.__pads[0].axes = [0, 0, 0, 0]; window.__game.bus.speed = 0; });
+  await press(0, 5); await p.waitForTimeout(2500); await press(0, 5, false);
+  console.log('efter RB:', await who());
+  await press(1, 9); await p.waitForTimeout(4000); await press(1, 9, false);
+  console.log('efter Start:', await who());
+  await press(1, 7); await p.waitForTimeout(4000);
+  console.log('ny chaufför kör:', await p.evaluate(() => +window.__game.bus.speed.toFixed(2)));
+  await p.evaluate(() => { const g = window.__game; g.bus.place(-30, 43.5, Math.PI / 2); });
+  await press(1, 7, false); await p.waitForTimeout(5000);
+  await p.screenshot({ path: S + '/f3.png' });   // vid hållplats A
   console.log('errs', errs);
   await b.close();
 })();

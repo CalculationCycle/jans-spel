@@ -42,12 +42,14 @@ function side(parent, width, z0, z1, y0, y1, color, sides = 'both') {
   const isGlass = color === GLASS;
   for (const sx of [1, -1]) {
     if ((sides === 'left' && sx < 0) || (sides === 'right' && sx > 0)) continue;
-    const m = box(0.09, y1 - y0, z1 - z0, isGlass ? glass : toon(color), (sx * width) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    // Varje ny platta sticker ut lite mer än den förra, så att inga ytor hamnar i samma plan.
+    const layer = (parent.userData.layers = (parent.userData.layers ?? 0) + 1);
+    const m = box(0.09 + layer * 0.016, y1 - y0, z1 - z0, isGlass ? glass : toon(color), (sx * width) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     // Glas får en svart gummilist runt om och stolpar mellan rutorna.
     if (isGlass) {
-      m.add(box(0.07, y1 - y0 + 0.12, z1 - z0 + 0.12, toon(0x0b0a0f)));
+      m.add(box(0.05, y1 - y0 + 0.12, z1 - z0 + 0.12, toon(0x0b0a0f)));
       const n = Math.max(1, Math.round((z1 - z0) / 1.5));
-      for (let i = 1; i < n; i++) m.add(box(0.1, y1 - y0, 0.07, toon(0x0b0a0f), 0, 0, -(z1 - z0) / 2 + (i * (z1 - z0)) / n));
+      for (let i = 1; i < n; i++) m.add(box(0.13 + layer * 0.016, y1 - y0 + 0.02, 0.07, toon(0x0b0a0f), 0, 0, -(z1 - z0) / 2 + (i * (z1 - z0)) / n));
     }
     parent.add(m);
   }
@@ -57,7 +59,7 @@ function side(parent, width, z0, z1, y0, y1, color, sides = 'both') {
 function face(parent, z, y0, y1, w, mat, tilt = 0) {
   const m = box(w, y1 - y0, 0.09, mat, 0, (y0 + y1) / 2, z);
   m.rotation.x = tilt;
-  if (mat === glass) m.add(box(w + 0.12, y1 - y0 + 0.12, 0.07, toon(0x0b0a0f)));
+  if (mat === glass) m.add(box(w + 0.12, y1 - y0 + 0.12, 0.05, toon(0x0b0a0f)));
   parent.add(m);
   return m;
 }
@@ -197,7 +199,7 @@ function buildDubbeldackare(body) {
   });
   for (const sx of [1, -1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.65), decal);
-    p.position.set(sx * (W / 2 + 0.05), 1.45, 3.6);
+    p.position.set(sx * (W / 2 + 0.16), 1.45, 3.6);
     p.rotation.y = (sx * Math.PI) / 2;
     g.add(p);
   }
@@ -287,7 +289,7 @@ function buildNarbuss(body) {
   });
   for (const sx of [1, -1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.64), text);
-    p.position.set(sx * (W / 2 + 0.05), 1.05, 2.2);
+    p.position.set(sx * (W / 2 + 0.16), 1.05, 2.2);
     p.rotation.y = (sx * Math.PI) / 2;
     g.add(p);
   }
@@ -305,26 +307,31 @@ function buildNarbuss(body) {
 export const BUS_TYPES = [
   {
     id: 'minibuss',
+    eye: [0.45, 1.8, 3.85], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 5.2, per: 1, doors: [4.2] }, color: 0xf1eee6, name: 'Minibuss', blurb: '7 meter · kvick och lättkörd', build: buildMinibuss,
     wheelbase: 4.4, rear: 1.5, frontEnd: 5.9, width: 2.05, maxSpeed: 19, accel: 6.5, maxSteer: 0.6, lean: 1,
   },
   {
     id: 'narbuss',
+    eye: [0.5, 1.9, 3.9], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 5.6, per: 1, doors: [4.3] }, color: 0x1f9be0, name: 'Närbuss', blurb: '7,5 meter · coolast i stan', build: buildNarbuss,
     wheelbase: 4.3, rear: 1.7, frontEnd: 5.95, width: 2.2, maxSpeed: 18, accel: 5.5, maxSteer: 0.66, lean: 1.2,
   },
   {
     id: 'stadsbuss',
+    eye: [0.6, 2.05, 7.9], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 10.6, per: 2, doors: [9.5, 5.2] }, color: 0x16a892, name: 'Stadsbuss', blurb: '12 meter · lagom svår', build: buildStadsbuss,
     wheelbase: 5.9, rear: 2.9, frontEnd: 9.1, width: 2.55, maxSpeed: 15, accel: 3.8, maxSteer: 0.72, lean: 1,
   },
   {
     id: 'dubbeldackare',
+    eye: [0.6, 2.05, 8.2], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 10.8, per: 2, doors: [9.7] }, color: 0xd8362a, name: 'Dubbeldäckare', blurb: '12,5 meter · hög och vinglig', build: buildDubbeldackare,
     wheelbase: 6.5, rear: 3.1, frontEnd: 9.4, width: 2.55, maxSpeed: 13.5, accel: 3.2, maxSteer: 0.7, lean: 2.4,
   },
   {
     id: 'ledbuss',
+    eye: [0.6, 2.05, 7.7], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 16.5, per: 2, doors: [15.4, 10.4, 4.4], joint: 7.4 }, color: 0xf2c21a, name: 'Ledbuss', blurb: '18 meter · svårast, särskilt att backa', build: buildLedbuss,
     wheelbase: 6.4, rear: 1.6, frontEnd: 8.9, width: 2.55, maxSpeed: 14, accel: 3, maxSteer: 0.72, lean: 1,
     hitch: 2.2, trailerAxle: 4.3, trailerLen: 7.3,

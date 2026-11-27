@@ -275,6 +275,11 @@ export function buildWorld(scene) {
     plate.scale.setScalar(3);
     plate.position.set(kur.position.x, 5.2, kur.position.z);
     scene.add(plate, ink(box(0.16, 4, 0.16, toon(0x2b2733), kur.position.x, 2, kur.position.z), 0.04));
+    const mapLetter = new THREE.Sprite(plate.material);
+    mapLetter.scale.setScalar(16);
+    mapLetter.position.set(s.x, 40, s.z);
+    mapLetter.layers.set(1);
+    scene.add(mapLetter);
     return { ...s, waiting: [], refill: 0 };
   });
 
