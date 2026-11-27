@@ -129,21 +129,27 @@ export const sounds = {
   blink(on) { tone(on ? 1900 : 1400, 0.035, { type: 'square', vol: 0.12 }); },
   doors() { noise(0.55, { vol: 0.16, freq: 3000 }); },
   bell() { tone(1568, 0.5, { vol: 0.22 }); tone(2093, 0.7, { vol: 0.18, delay: 0.12 }); },
-  /** Bussens tuta: två toner som ljuder så länge knappen hålls in. */
+  /** Bussens tuta: ett lufthorn som ljuder så länge knappen hålls in. */
   horn(on) {
     if (!audioReady() || on === !!horn) return;
     const t = ctx.currentTime;
     if (on) {
+      // Lufthorn som på en lastbil: två djupa trumpeter som ligger nära varandra i ton,
+      // var och en lite ostämd mot sig själv, med en stöt i början där tonen glider upp.
       const gain = ctx.createGain(), filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 2600;
+      filter.frequency.value = 3400;
+      filter.Q.value = 1.2;
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
-      const oscs = [349, 440, 349 * 2.01].map((f, i) => {
-        const o = ctx.createOscillator();
-        o.type = i < 2 ? 'sawtooth' : 'square';
-        o.frequency.value = f;
-        o.connect(filter);
+      gain.gain.exponentialRampToValueAtTime(0.26, t + 0.07);
+      gain.gain.setTargetAtTime(0.2, t + 0.07, 0.15);
+      const oscs = [155, 156.6, 185, 186.9, 310].map((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = i === 4 ? 'square' : 'sawtooth';
+        o.frequency.setValueAtTime(f * 0.93, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.09);
+        g.gain.value = i === 4 ? 0.25 : 1;
+        o.connect(g); g.connect(filter);
         o.start(t);
         return o;
       });

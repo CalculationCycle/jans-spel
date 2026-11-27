@@ -274,12 +274,21 @@
   {
     "version": 25,
     "date": "27 november 2026",
-    "time": "22:15",
+    "time": "22:12",
     "title": "Tydligare bussval",
     "text": "När man väljer buss går kameran nu nära och åker med till den buss man har valt, och en studsande pil i spelarens färg pekar på den. Med två chaufförer får var och en sin egen halva av skärmen redan i garaget.",
     "images": [
       "v25-1.png",
       "v25-2.png"
-    ]
+    ],
+    "sha": "d281f5761ea3572f51ec2d46a29eae8d8c85d44d"
+  },
+  {
+    "version": 26,
+    "date": "27 november 2026",
+    "time": "22:20",
+    "title": "Lastbilstuta",
+    "text": "Tutan ska låta som på en lastbil. Nu är det ett lufthorn: två djupa trumpeter nära varandra i ton, med en stöt i början där tonen glider upp.",
+    "images": []
   }
 ]
