@@ -33,6 +33,7 @@ export function levelParams(n) {
     };
   }
   const kinds = ['tant', 'pendlare'];
+  if (n >= 2) kinds.push('punkare');
   if (n >= 3) kinds.push('barn');
   if (n >= 5) kinds.push('somn');
   if (n >= 8) kinds.push('turist');

@@ -20,6 +20,7 @@ export const KINDS = [
   { id: 'pendlare', name: 'Pendlare', start: 70, weight: 3, scale: 1, restless: 0.012, sleepRate: 0.004, wobble: 1, impatient: true },
   { id: 'barn', name: 'Skolbarn', start: 80, weight: 2, scale: 0.72, restless: 0.09, sleepRate: 0, wobble: 1 },
   { id: 'somn', name: 'Sömntuta', start: 75, weight: 2, scale: 1, restless: 0, sleepRate: 0.3, wobble: 1 },
+  { id: 'punkare', name: 'Punkare', start: 95, weight: 2, scale: 1, restless: 0.03, sleepRate: 0, wobble: 0.5, tough: 0.35 },
   { id: 'coolcat', name: 'Cool Cat', start: 80, weight: 1, scale: 0.95, restless: 0.03, sleepRate: 0, wobble: 1, needy: true, call: 'MJAU', reward: 15, vip: true, bonus: true },
   { id: 'turist', name: 'Turist', start: 70, weight: 2, scale: 1, restless: 0.02, sleepRate: 0.004, wobble: 1, needy: true, call: 'VAR?', reward: 10 },
 ];
@@ -36,6 +37,7 @@ export function randomPassenger(allowed = null) {
   if (kind.id === 'barn') Object.assign(look, { shirt: pick([0xff5a3c, 0xf5d90a, 0x3fd06a]) });
   if (kind.id === 'somn') Object.assign(look, { shirt: 0x7fa8d9 });
   if (kind.id === 'turist') Object.assign(look, { shirt: pick([0xff7a3c, 0x2fd0c0]) });
+  if (kind.id === 'punkare') Object.assign(look, { shirt: 0x16111f, hair: pick([0x3fe06a, 0xff4fa3, 0x4db5ff, 0xf5d90a]) });
   if (kind.id === 'coolcat') Object.assign(look, { skin: pick([0xf08a2e, 0x8a8599, 0x2b2733, 0xf6efdc]), shirt: pick([0xf5c400, 0xff4fa3, 0x8e4fd0, 0x16a892]) });
   return look;
 }
@@ -184,6 +186,12 @@ export class Person {
       brim.position.y = 1.42;
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.12, 12), toon(0xf2d27a))).position.y = 1.48;
       add(ink(box(0.1, 0.12, 0.16, toon(0x16111f), 0.22, 0.86, 0), 0.02)); // kamera
+      hair.visible = false;
+    }
+    if (kind === 'punkare') {
+      add(ink(box(0.42, 0.26, 0.07, toon(look.hair), 0, 1.56, 0), 0.02)); // tuppkam
+      for (const z of [0.2, -0.2]) add(box(0.3, 0.05, 0.05, toon(0xc9c6d2), 0, 1.02, z)); // nitar
+      add(box(0.05, 0.1, 0.36, toon(0xc0392b), 0.19, 0.7, 0)); // rutigt skärp
       hair.visible = false;
     }
     if (kind === 'coolcat') {

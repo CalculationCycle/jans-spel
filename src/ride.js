@@ -221,6 +221,7 @@ export class Ride {
 
   /** Ändra en passagerares nöjdhet (0–100). */
   cheer(p, amount) {
+    if (amount < 0 && p.kind.tough) amount *= p.kind.tough; // punkare tar det mesta med ro
     p.mood = Math.max(0, Math.min(100, p.mood + amount));
   }
 

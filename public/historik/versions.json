@@ -187,9 +187,20 @@
   {
     "version": 17,
     "date": "27 november 2026",
-    "time": "21:10",
+    "time": "21:08",
     "title": "Diesel i stället för pruttkudde",
     "text": "Första motorljudet lät enligt testförarna som en pruttkudde. Nu är det en mullrande diesel: ett mjukt brum med övertoner, ett dunkande på tomgång, dovt brus från däck och vind som växer med farten, och ett svagt turbovin när man gasar.",
-    "images": []
+    "images": [],
+    "sha": "9328f49bf4ab74c64adff8317706eefe19c37328"
+  },
+  {
+    "version": 18,
+    "date": "27 november 2026",
+    "time": "21:15",
+    "title": "Punkare och tuta",
+    "text": "Punkarna har flyttat in i staden: tuppkam i grönt, rosa, blått eller gult, svart jacka med nitar. De är alltid glada och tappar humöret mycket långsammare än andra. Bussen har också fått en tuta (X på handkontrollen). Fordon framför bussen skyndar på när man tutar.",
+    "images": [
+      "v18-1.png"
+    ]
   }
 ]

@@ -139,7 +139,7 @@ function updatePlayers(dt, inputs, time) {
   const pressedOf = (p) => {
     const input = inputs[p.index];
     const out = {};
-    for (const k of ['confirm', 'back', 'photo', 'bell', 'blinkL', 'blinkR']) out[k] = input[k] && !p.prev[k];
+    for (const k of ['confirm', 'back', 'photo', 'bell', 'blinkL', 'blinkR', 'horn']) out[k] = input[k] && !p.prev[k];
     const dir = input.steer > 0.5 ? 1 : input.steer < -0.5 ? -1 : 0;
     out.dir = dir !== p.prev.dir ? dir : 0;
     out.dirNow = dir;
@@ -215,6 +215,12 @@ function updatePlayers(dt, inputs, time) {
       giveBus();
     } else {
       bus.update(dt, dIn);
+    }
+    // Tutan: fordon framför bussen skyndar på.
+    if (dP.horn) {
+      sounds.horn();
+      pow(bus.x + Math.sin(bus.heading) * 12, bus.z + Math.cos(bus.heading) * 12, time, 'TUUUT!');
+      city.traffic.honkedAt(bus.x, bus.z, bus.heading);
     }
     // Blinkers: LB/RB slår på och av. De slår av sig själva efter svängen.
     for (const [key, side] of [['blinkL', 'left'], ['blinkR', 'right']]) {
@@ -299,7 +305,7 @@ function updateHud(inputs) {
         : nearStop && nearStop !== ride.lastStop ? `<b class="warn">${nearStop.name}: stanna här!</b>`
           : `Ska av: ${off} · väntar: ${city.stops.map((st) => `${st.name} ${st.waiting.length}`).join(', ')}`;
       setHtml('driverBox', `${who(driver, 'chaufför')}<h2 class="comic"><span class="big">${Math.round(Math.abs(bus.speed) * 3.6)} km/h</span>${t.name}</h2>`
-        + `<small>${status}</small><small>${pad ? 'RT/A gas · LT broms/back · LB/RB blinkers · B byt buss · Y foto' : 'Gas/broms/styr · Q eller Backsteg byt buss'}${host ? (pad ? ' · håll Start = byt roll' : ' · håll E/O = byt roll') : ''}</small>`);
+        + `<small>${status}</small><small>${pad ? 'RT/A gas · LT broms/back · LB/RB blinkers · X tuta · B byt buss · Y foto' : 'Gas/broms/styr · Q eller Backsteg byt buss'}${host ? (pad ? ' · håll Start = byt roll' : ' · håll E/O = byt roll') : ''}</small>`);
     }
   }
 

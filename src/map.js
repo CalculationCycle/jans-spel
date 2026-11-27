@@ -2,7 +2,7 @@
 import { levelParams, BONUS_AFTER, isBonus } from './city.js';
 
 const COLS = 6, ROWS = 5;
-const NEWS = { 3: 'Skolbarn!', 5: 'Sömntutor!', 6: 'Smitare!', 8: 'Turister!', 11: 'Surkärringar!', 15: 'Större stad!', 30: 'Slutstation!' };
+const NEWS = { 2: 'Punkare!', 3: 'Skolbarn!', 5: 'Sömntutor!', 6: 'Smitare!', 8: 'Turister!', 11: 'Surkärringar!', 15: 'Större stad!', 30: 'Slutstation!' };
 
 /** Hållplatsernas lägen, i ormbana nerifrån och upp. */
 export const NODES = Array.from({ length: COLS * ROWS }, (_, i) => {

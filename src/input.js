@@ -3,14 +3,14 @@
 //
 // Chaufför:  vänster spak styr, RT eller A gasar, LT bromsar/backar, B byter buss.
 // Bussvärd:  vänster spak går, A hjälper passagerare, X ger klartecken.
-// Chaufför:  LB/RB blinkar vänster/höger.
+// Chaufför:  LB/RB blinkar vänster/höger, X tutar.
 // Båda:      Y fotar, Start (håll in) byter roll.
 
 const DEADZONE = 0.15;
 
 const KEYS = [
-  { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', confirm: 'Space', back: 'KeyQ', photo: 'KeyF', bell: 'KeyR', swap: 'KeyE', blinkL: 'KeyZ', blinkR: 'KeyX' },
-  { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', confirm: 'Enter', back: 'Backspace', photo: 'KeyP', bell: 'KeyL', swap: 'KeyO', blinkL: 'Comma', blinkR: 'Period' },
+  { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', confirm: 'Space', back: 'KeyQ', photo: 'KeyF', bell: 'KeyR', swap: 'KeyE', blinkL: 'KeyZ', blinkR: 'KeyX', horn: 'KeyH' },
+  { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', confirm: 'Enter', back: 'Backspace', photo: 'KeyP', bell: 'KeyL', swap: 'KeyO', blinkL: 'Comma', blinkR: 'Period', horn: 'KeyK' },
 ];
 
 const held = new Set();
@@ -51,7 +51,7 @@ export function pollInput() {
   }
 
   return [0, 1].map((s) => {
-    const out = { active: false, source: null, steer: 0, moveY: 0, gas: 0, brake: 0, confirm: false, back: false, photo: false, bell: false, swap: false, blinkL: false, blinkR: false };
+    const out = { active: false, source: null, steer: 0, moveY: 0, gas: 0, brake: 0, confirm: false, back: false, photo: false, bell: false, swap: false, blinkL: false, blinkR: false, horn: false };
 
     const pad = pads.find((p) => p.index === padOfSlot[s]);
     if (pad) {
@@ -73,6 +73,7 @@ export function pollInput() {
       out.confirm = b(0);
       out.back = b(1);
       out.bell = b(2);
+      out.horn = b(2) || b(10); // X eller tryck på vänster spak
       out.photo = b(3);
       out.swap = b(9); // Start (hålls in en stund, se main)
       out.nonStandard = pad.mapping !== 'standard';
@@ -95,6 +96,7 @@ export function pollInput() {
       out.bell ||= on('bell');
       out.swap ||= on('swap');
       out.back ||= on('back');
+      out.horn ||= on('horn');
       out.blinkL ||= on('blinkL');
       out.blinkR ||= on('blinkR');
       out.photo ||= on('photo');

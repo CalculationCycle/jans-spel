@@ -127,6 +127,8 @@ export const sounds = {
   blink(on) { tone(on ? 1900 : 1400, 0.035, { type: 'square', vol: 0.12 }); },
   doors() { noise(0.55, { vol: 0.16, freq: 3000 }); },
   bell() { tone(1568, 0.5, { vol: 0.22 }); tone(2093, 0.7, { vol: 0.18, delay: 0.12 }); },
+  /** Bussens egen tuta: djup och tvåtonig. */
+  horn() { tone(233, 0.55, { type: 'sawtooth', vol: 0.2, cutoff: 1400 }); tone(294, 0.55, { type: 'sawtooth', vol: 0.2, cutoff: 1400 }); tone(147, 0.55, { type: 'square', vol: 0.12, cutoff: 700 }); },
   honk() { tone(440, 0.32, { type: 'square', vol: 0.1, cutoff: 1800 }); tone(554, 0.32, { type: 'square', vol: 0.1, cutoff: 1800 }); },
   crash() { noise(0.35, { vol: 0.4, type: 'lowpass', freq: 500 }); tone(90, 0.3, { type: 'sine', vol: 0.4, to: 40 }); },
   ok() { tone(880, 0.09, { vol: 0.12 }); tone(1320, 0.12, { vol: 0.12, delay: 0.08 }); },

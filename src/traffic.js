@@ -169,7 +169,8 @@ export class Traffic {
 
       // Sakta in i svängar och strax före korsningar.
       const nearEnd = !car.piece.turn && car.piece.len - car.s < 9;
-      const target = blocked ? 0 : car.piece.turn ? 4.5 : nearEnd ? 6 : car.top;
+      car.hurry = Math.max(0, (car.hurry ?? 0) - dt); // skyndar på efter en tuta
+      const target = blocked ? 0 : (car.piece.turn ? 4.5 : nearEnd ? 6 : car.top) * (car.hurry ? 1.6 : 1);
       car.speed += Math.max(-14 * dt, Math.min(3.5 * dt, target - car.speed));
       car.s += car.speed * dt;
       while (car.s >= car.piece.len) {
@@ -192,6 +193,15 @@ export class Traffic {
       }
     }
     return honks;
+  }
+
+  /** Bussen tutar: fordon framför den, inom 40 meter, skyndar på en stund. */
+  honkedAt(x, z, heading) {
+    const fx = Math.sin(heading), fz = Math.cos(heading);
+    for (const car of this.cars) {
+      const dx = car.x - x, dz = car.z - z, fwd = dx * fx + dz * fz;
+      if (fwd > 0 && fwd < 40 && Math.abs(dx * fz - dz * fx) < 6) car.hurry = 4;
+    }
   }
 
   /** Cirklar för krockar med spelarens buss. */
