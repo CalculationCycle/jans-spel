@@ -235,7 +235,8 @@ export class Ride {
     const { world } = this;
     const moving = Math.abs(bus.speed) > 1;
     const lat = bus.speed * bus.yawRate;
-    const jolt = Math.abs(bus.accel) > 11 || Math.abs(lat) > 7.8;
+    // Ryckigt = tvärnit i fart, eller en sväng på gränsen till vad däcken klarar.
+    const jolt = (bus.accel < -10 && Math.abs(bus.speed) > 8) || Math.abs(lat) > 8.6;
 
     // --- Hållplatser ---
     const mid = (bus.type.frontEnd - bus.type.rear) / 2;
@@ -293,7 +294,7 @@ export class Ride {
         for (const p of this.passengers) {
           if (p.dest === this.stop && p.state !== 'leave') {
             // Missade sin hållplats: får åka vidare till nästa.
-            this.cheer(p, -40);
+            this.cheer(p, -25);
             p.wake = false; p.asleep = false;
             p.dest = world.stops[(world.stops.indexOf(this.stop) + 1) % world.stops.length];
             p.person.tag(p.dest);
@@ -321,9 +322,9 @@ export class Ride {
     // Ryckig körning: alla ombord tappar humöret lite.
     this.joltCool = Math.max(0, (this.joltCool ?? 0) - dt);
     if (jolt && this.joltCool === 0 && this.passengers.length) {
-      this.joltCool = 1.5;
+      this.joltCool = 3;
       this.smooth = false;
-      for (const p of this.passengers) this.cheer(p, -5);
+      for (const p of this.passengers) this.cheer(p, -3);
       this.events.push({ type: 'toast', text: 'Ryckigt! Passagerarna tappar humöret.' });
     }
     for (let i = this.passengers.length - 1; i >= 0; i--) {
@@ -366,19 +367,19 @@ export class Ride {
           p.state = 'fallen';
           p.person.pose('fallen');
           p.person.say('AJ');
-          this.cheer(p, -25);
+          this.cheer(p, -15);
           this.events.push({ type: 'toast', text: `${k.name} ramlade!` });
         }
       }
       // Den som väntar på hjälp blir surare ju längre det dröjer.
       if (p.state !== 'leave') {
-        let drain = k.impatient ? 0.5 : 0;
-        if (two && !p.ticket && !p.sneak) { p.waited += dt; if (p.waited > 4) drain += 2.5; }
+        let drain = k.impatient ? 0.15 : 0;
+        if (two && !p.ticket && !p.sneak) { p.waited += dt; if (p.waited > 10) drain += 0.8; }
         // Smitaren slutar flina efter en stund och försöker smälta in.
         if (p.sneak && !p.ticket && p.state === 'seated' && (p.waited += dt) > 5) p.person.say(null);
-        if (p.want) drain += 3;
-        if (p.wake) drain += 6;
-        if (p.state === 'fallen') drain += 4;
+        if (p.want) drain += 1;
+        if (p.wake) drain += 2;
+        if (p.state === 'fallen') drain += 1.5;
         if (drain) this.cheer(p, -drain * dt);
       }
       const level = p.mood >= 60 ? 2 : p.mood >= 35 ? 1 : 0;
@@ -446,7 +447,7 @@ export class Ride {
       p.ticket = true; p.person.say(null); this.cheer(p, -10);
       this.events.push({ type: 'toast', text: 'Påkommen! Påstigning sker fram.' });
     }
-    else if (!p.ticket) { p.ticket = true; p.person.say(null); if (p.waited < 6) this.cheer(p, 10); }
+    else if (!p.ticket) { p.ticket = true; p.person.say(null); if (p.waited < 12) this.cheer(p, 10); }
     else if (p.want) { p.want = false; p.wantTimer = 14 + Math.random() * 10; p.person.say(null); this.cheer(p, p.kind.reward); }
     else if (p.asleep) { p.asleep = false; p.person.say(null); }
     this.events.push({ type: 'ok' });
