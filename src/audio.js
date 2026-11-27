@@ -58,27 +58,66 @@ function noise(dur, { vol = 0.2, type = 'highpass', freq = 2000, delay = 0 } = {
   src.start(t);
 }
 
-/** Motorljud: tonhöjden följer farten, styrkan följer gasen. */
+/**
+ * Motorljud: en mullrande diesel. Tre mjuka toner (grundton och två övertoner) ger brummet,
+ * ett långsamt dunkande ger tomgångskänslan, dovt brus ger däck och vind,
+ * och ett svagt vinande turbo hörs när man gasar.
+ */
 export function setEngine(speedFraction, throttle, running) {
   if (!audioReady()) return;
   if (!engine) {
-    const a = ctx.createOscillator(), b = ctx.createOscillator(), gain = ctx.createGain(), filter = ctx.createBiquadFilter();
-    a.type = 'sawtooth';
-    b.type = 'square';
-    filter.type = 'lowpass';
-    gain.gain.value = 0;
-    a.connect(filter); b.connect(filter); filter.connect(gain); gain.connect(master);
-    a.start(); b.start();
-    engine = { a, b, gain, filter };
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.Q.value = 0.7;
+    const partials = [['triangle', 1, 0.5], ['sine', 2, 0.28], ['triangle', 3, 0.12], ['sine', 0.5, 0.35]].map(([type, mult, vol]) => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type;
+      g.gain.value = vol;
+      osc.connect(g); g.connect(tone);
+      osc.start();
+      return { osc, mult };
+    });
+    // Dunket: styrkan pulserar i takt med motorn.
+    const chug = ctx.createGain();
+    chug.gain.value = 1;
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.type = 'sine';
+    lfo.connect(depth); depth.connect(chug.gain);
+    lfo.start();
+    tone.connect(chug); chug.connect(out);
+    // Dovt brus som blir starkare med farten.
+    const len = ctx.sampleRate * 2, buffer = ctx.createBuffer(1, len, ctx.sampleRate), data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; data[i] = last * 3.5; }
+    const rumble = ctx.createBufferSource(), rumbleFilter = ctx.createBiquadFilter(), rumbleGain = ctx.createGain();
+    rumble.buffer = buffer;
+    rumble.loop = true;
+    rumbleFilter.type = 'lowpass';
+    rumbleGain.gain.value = 0;
+    rumble.connect(rumbleFilter); rumbleFilter.connect(rumbleGain); rumbleGain.connect(out);
+    rumble.start();
+    // Turbovin
+    const whine = ctx.createOscillator(), whineGain = ctx.createGain();
+    whine.type = 'sine';
+    whineGain.gain.value = 0;
+    whine.connect(whineGain); whineGain.connect(out);
+    whine.start();
+    out.connect(master);
+    engine = { out, tone, partials, lfo, depth, rumbleFilter, rumbleGain, whine, whineGain };
   }
-  const t = ctx.currentTime;
-  // Lite som växlar: varvet stiger, faller tillbaka och stiger igen.
-  const gear = (speedFraction * 3.2) % 1;
-  const rpm = 48 + speedFraction * 40 + gear * 45 + throttle * 10;
-  engine.a.frequency.setTargetAtTime(rpm, t, 0.08);
-  engine.b.frequency.setTargetAtTime(rpm / 2, t, 0.08);
-  engine.filter.frequency.setTargetAtTime(260 + speedFraction * 900 + throttle * 500, t, 0.1);
-  engine.gain.gain.setTargetAtTime(running ? 0.05 + throttle * 0.07 + speedFraction * 0.04 : 0, t, 0.15);
+  const t = ctx.currentTime, k = 0.2;
+  const base = 38 + speedFraction * 46 + throttle * 6; // låg och jämn, inga hopp
+  for (const p of engine.partials) p.osc.frequency.setTargetAtTime(base * p.mult, t, k);
+  engine.tone.frequency.setTargetAtTime(170 + speedFraction * 260 + throttle * 140, t, k);
+  engine.lfo.frequency.setTargetAtTime(base / 3, t, k);
+  engine.depth.gain.setTargetAtTime(0.38 - speedFraction * 0.25, t, k);
+  engine.rumbleFilter.frequency.setTargetAtTime(180 + speedFraction * 700, t, k);
+  engine.rumbleGain.gain.setTargetAtTime(0.25 + speedFraction * 0.9, t, k);
+  engine.whine.frequency.setTargetAtTime(700 + speedFraction * 900 + throttle * 300, t, 0.4);
+  engine.whineGain.gain.setTargetAtTime(throttle * 0.012 + speedFraction * 0.006, t, 0.3);
+  engine.out.gain.setTargetAtTime(running ? 0.16 + throttle * 0.1 : 0, t, 0.25);
 }
 
 const voices = () => (window.speechSynthesis ? speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('sv')) : []);
