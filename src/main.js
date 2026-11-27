@@ -310,7 +310,7 @@ function updateHud(inputs) {
       const nearStop = city.stops.find((st) => Math.hypot(st.x - cx, st.z - cz) < 7);
       const status = ride.doorsOpen ? `<b class="warn">Dörrarna öppna.</b> ${ride.message}`
         : nearStop && nearStop !== ride.lastStop ? `<b class="warn">${nearStop.name}: stanna här!</b>`
-          : `Ska av: ${off} · väntar: ${city.stops.map((st) => `${st.name} ${st.waiting.length}`).join(', ')}`;
+          : `Av: ${off} · Väntar: ${city.stops.map((st) => `${st.name} ${st.waiting.length}`).join(', ')}`;
       setHtml('driverBox', `${who(driver, 'chaufför')}<h2 class="comic"><span class="big">${Math.round(Math.abs(bus.speed) * 3.6)} km/h</span>${t.name}</h2>`
         + `<small>${status}</small><small>${pad ? 'RT/A gas · LT broms/back · LB/RB blinkers · X tuta · B byt buss · Y foto' : 'Gas/broms/styr · Q eller Backsteg byt buss'}${host ? (pad ? ' · håll Start = byt roll' : ' · håll E/O = byt roll') : ''}</small>`);
     }

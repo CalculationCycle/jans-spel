@@ -74,14 +74,19 @@
       .slot { min-width: 46vh; max-width: 70vh; background: var(--paper); border-left: 2.4vh solid var(--c); padding: 0.8vh 1.6vh; transition: bottom 0.4s; }
       .slot h2 { margin: 0; font-size: 3.8vh; font-weight: 400; line-height: 1.05; }
       .slot .big { font-size: 4.4vh; float: right; margin-left: 2vh; }
-      .slot small { display: block; font-size: 1.6vh; font-weight: 700; margin-top: 0.3vh; opacity: 0.9; }
+      /* Fast bredd och en rad per text, så att rutan inte hoppar när innehållet ändras. */
+      .slot { width: 66vh; }
+      .slot small { display: block; font-size: 1.6vh; font-weight: 700; margin-top: 0.3vh; opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .slot h2 { white-space: nowrap; overflow: hidden; }
+      .slot .big { min-width: 15vh; text-align: right; }
       .slot .who { font-size: 1.5vh; letter-spacing: 0.2em; color: var(--c); }
       .warn { color: #c0271c; }
       #driverBox { left: 3vh; bottom: 3vh; --c: #2f7fd1; transform: rotate(-1deg); }
       #hostBox { right: 3vh; bottom: 3vh; --c: #6b3fa0; transform: rotate(1deg); }
       body.split #driverBox { bottom: 42.5vh; }
       body.split #hostBox { bottom: 42.5vh; }
-      body.split .slot { min-width: 40vh; }
+      body.split .slot { min-width: 40vh; width: 62vh; }
+      body.onmap .slot { width: auto; }
       body.split .slot h2 { font-size: 3.2vh; }
       body.split .slot .big { font-size: 3.6vh; }
       #update { top: 14vh; right: 3vh; background: #ff5a3c; color: #fff; font-size: 1.9vh; }

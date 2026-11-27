@@ -220,11 +220,20 @@
   {
     "version": 20,
     "date": "27 november 2026",
-    "time": "21:40",
+    "time": "21:28",
     "title": "Ny stad varje gång",
     "text": "Staden slumpas nu om varje gång man startar en bana: olika storlek, olika kvarter, broar och hållplatser, och fyra olika himlar (solnedgång, klar dag, rosa gryning och kväll). Skyltar som gäller chauffören, till exempel Ryckigt!, visas nu i chaufförens ruta och inte nere hos bussvärden. Bussvärdens egna skyltar visas i den nedre rutan. Den stora kartan är också lite genomskinlig, så att man ser vägen bakom. Två djur fick också lära sig veta hut: en delfin hoppade rakt upp genom en bro och skrämde en testförare, och kaninerna skuttade tvärs igenom husen. Nu hoppar delfinerna bara i öppet vatten och kaninerna håller sig på gräset. Tutan låter äntligen som en tuta: två toner som ljuder så länge man håller in knappen.",
     "images": [
       "v20-1.png"
-    ]
+    ],
+    "sha": "305ef98290b236fe51f29801439e954fd835dab1"
+  },
+  {
+    "version": 21,
+    "date": "27 november 2026",
+    "time": "21:35",
+    "title": "Rutor som står still",
+    "text": "Chaufförens textruta hoppade upp och ner eftersom texten ibland fick plats på en rad och ibland inte. Nu har rutorna fast bredd och varje text håller sig på en rad.",
+    "images": []
   }
 ]
