@@ -3,7 +3,7 @@
 let ctx = null;
 let master = null;
 let engine = null;
-let horn = null; // tutan som ljuder just nu
+let horn = 0; // tidpunkt då pågående tuta är slut
 
 export function unlockAudio() {
   try {
@@ -130,48 +130,45 @@ export const sounds = {
   doors() { noise(0.55, { vol: 0.16, freq: 3000 }); },
   bell() { tone(1568, 0.5, { vol: 0.22 }); tone(2093, 0.7, { vol: 0.18, delay: 0.12 }); },
   /**
-   * Bussens tuta: som när pappa blir sur i trafiken. Två korta, arga stötar
-   * och sedan en lång, ilsken ton som håller i sig så länge knappen hålls in.
+   * Bussens tuta: en bajskorv. Ett långt, fladdrande pruttljud som sjunker i ton
+   * och saktar in, och så ett plopp på slutet. Hålls knappen in kommer en till.
    */
   horn(on) {
-    if (!audioReady() || on === !!horn) return;
-    const t = ctx.currentTime;
-    if (!on) {
-      // Släpp: tonen klipps tvärt, som när man lyfter handen från ratten.
-      horn.gain.gain.cancelScheduledValues(t);
-      horn.gain.gain.setTargetAtTime(0.0001, t, 0.02);
-      for (const o of horn.oscs) o.stop(t + 0.15);
-      horn = null;
-      return;
+    if (!audioReady() || !on || ctx.currentTime < horn) return;
+    const t = ctx.currentTime, dur = 0.75 + Math.random() * 0.5;
+    horn = t + dur + 0.45;
+    const out = ctx.createGain(), low = ctx.createBiquadFilter(), flutter = ctx.createGain();
+    low.type = 'lowpass';
+    low.frequency.setValueAtTime(700, t);
+    low.frequency.exponentialRampToValueAtTime(260, t + dur);
+    low.Q.value = 3;
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+    out.gain.setValueAtTime(0.45, t + dur - 0.12);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    // Fladdret: läpparna smattrar fort i början och allt långsammare mot slutet.
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.type = 'square';
+    lfo.frequency.setValueAtTime(38 + Math.random() * 10, t);
+    lfo.frequency.exponentialRampToValueAtTime(9, t + dur);
+    depth.gain.value = 0.5;
+    flutter.gain.value = 0.5;
+    lfo.connect(depth); depth.connect(flutter.gain);
+    const base = 85 + Math.random() * 30;
+    for (const [mult, vol] of [[1, 0.8], [1.5, 0.35], [2.02, 0.25]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      g.gain.value = vol;
+      o.frequency.setValueAtTime(base * mult * 1.25, t);
+      o.frequency.exponentialRampToValueAtTime(base * mult * 0.55, t + dur);
+      o.connect(g); g.connect(flutter);
+      o.start(t); o.stop(t + dur + 0.05);
     }
-    const gain = ctx.createGain(), band = ctx.createBiquadFilter(), shaper = ctx.createWaveShaper();
-    const curve = new Float32Array(256);
-    for (let i = 0; i < 256; i++) curve[i] = Math.tanh((i / 128 - 1) * 4); // skrällig överstyrning
-    shaper.curve = curve;
-    band.type = 'peaking';
-    band.frequency.value = 2100;
-    band.Q.value = 1.1;
-    band.gain.value = 9;
-    // TUT, TUT, TUUUUUUT
-    const g = gain.gain, loud = 0.3;
-    g.setValueAtTime(0.0001, t);
-    for (const [from, to] of [[0, 0.11], [0.17, 0.28]]) {
-      g.setValueAtTime(loud, t + from);
-      g.setValueAtTime(0.0001, t + to);
-    }
-    g.setValueAtTime(loud, t + 0.36);
-    // Två toner som skär sig lite mot varandra, som på en vanlig biltuta.
-    const oscs = [415, 418, 524, 527].map((f, i) => {
-      const o = ctx.createOscillator(), og = ctx.createGain();
-      o.type = i % 2 ? 'square' : 'sawtooth';
-      o.frequency.value = f;
-      og.gain.value = 0.5;
-      o.connect(og); og.connect(shaper);
-      o.start(t);
-      return o;
-    });
-    shaper.connect(band); band.connect(gain); gain.connect(master);
-    horn = { gain, oscs };
+    flutter.connect(low); low.connect(out); out.connect(master);
+    lfo.start(t); lfo.stop(t + dur + 0.05);
+    // Ploppet
+    tone(420, 0.16, { type: 'sine', vol: 0.45, to: 70, delay: dur + 0.1 });
+    noise(0.07, { vol: 0.12, type: 'lowpass', freq: 900, delay: dur + 0.1 });
   },
   honk() { tone(440, 0.4, { type: 'sawtooth', vol: 0.08, cutoff: 2200, hold: true }); tone(554, 0.4, { type: 'sawtooth', vol: 0.08, cutoff: 2200, hold: true }); },
   crash() { noise(0.35, { vol: 0.4, type: 'lowpass', freq: 500 }); tone(90, 0.3, { type: 'sine', vol: 0.4, to: 40 }); },

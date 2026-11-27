@@ -304,9 +304,18 @@
   {
     "version": 28,
     "date": "27 november 2026",
-    "time": "22:35",
+    "time": "22:29",
     "title": "Pappa blir sur-tutan",
     "text": "Femte tutan för kvällen, beställd med orden: en tuta som när pappa blir sur. Två korta, arga stötar och sedan en lång, ilsken ton som håller i sig tills man släpper knappen.",
+    "images": [],
+    "sha": "6a0d7d37cee136160f813811c97a53597b7d13cd"
+  },
+  {
+    "version": 29,
+    "date": "27 november 2026",
+    "time": "22:40",
+    "title": "Bajskorvstutan",
+    "text": "Sjätte tutan, på direkt beställning av spelets tolvårige formgivare: en tuta som låter bajskorv. Ett långt, fladdrande pruttljud som sjunker och saktar in, och så ett plopp på slutet. Varje tut blir lite olik den förra.",
     "images": []
   }
 ]
