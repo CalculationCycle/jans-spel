@@ -95,16 +95,19 @@ export class Ride {
 
     // Säten
     this.seats = [];
-    const offsets = per === 2 ? [0.62, 1.04] : [0.72];
-    const fabric = [toon(0x6b3fa0), toon(0x5a348a)];
+    // Sätena hålls innanför väggarna och med luft emellan, så att inga ytor krockar.
+    const offsets = per === 2 ? [0.54, 0.97] : [Math.min(0.72, W / 2 - 0.26)];
+    const fabric = [toon(0x7a4bb5), toon(0x66409c)];
+    const base = [toon(0x4d2f78), toon(0x432968)];
     for (let u = 0.6, row = 0; u < len - 2.0; u += 0.95, row++) {
       for (const sideSign of [-1, 1]) {
         if (sideSign > 0 && doors.some((d) => Math.abs(u - d) < 1.0)) continue;
         if (joint && Math.abs(u - joint) < 0.9) continue;
         for (const o of offsets) {
           const v = sideSign * o;
-          const seat = ink(box(0.44, 0.42, 0.4, fabric[row % 2], u, 0.21, v), 0.03);
-          seat.add(ink(box(0.1, 0.56, 0.36, fabric[row % 2], -0.16, 0.5, 0), 0.03)); // ryggstöd, helt ovanpå sitsen
+          const seat = box(0.44, 0.4, 0.36, base[row % 2], u, 0.2, v);
+          seat.add(box(0.09, 0.58, 0.34, fabric[row % 2], -0.165, 0.5, 0)); // ryggstöd, en bit ovanför sitsen
+          seat.add(box(0.11, 0.05, 0.36, toon(0x2b2733), -0.165, 0.815, 0)); // mörk kant upptill
           root.add(seat);
           this.seats.push({ u, v, taken: null });
         }
@@ -202,6 +205,15 @@ export class Ride {
     person.say(p.ticket ? null : sneak ? 'HEHE' : '?');
     this.passengers.push(p);
     return true;
+  }
+
+  /** Bussen krockade: alla ombord tappar humöret lite (högst en gång var tredje sekund). */
+  crash() {
+    if ((this.joltCool ?? 0) > 0 || !this.passengers.length) return;
+    this.joltCool = 3;
+    this.smooth = false;
+    for (const p of this.passengers) this.cheer(p, -4);
+    this.events.push({ type: 'toast', text: 'Krock! Passagerarna blir sura.' });
   }
 
   /** Ändra en passagerares nöjdhet (0–100). */

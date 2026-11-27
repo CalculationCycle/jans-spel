@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { toon, ink, box, canvasTexture, glass } from './style.js';
 import { Person, randomPassenger, stopSignMaterial } from './people.js';
 import { GARAGE, paint, outlineRect } from './world.js';
+import { Traffic } from './traffic.js';
 
 const ROAD = 14; // gatans bredd
 const BLOCK = 46; // kvarterets sida
@@ -29,9 +30,9 @@ export function levelParams(n) {
     rows: Math.min(5, 3 + Math.floor((n - 1) / 10)),
     stops: Math.min(8, 3 + Math.floor((n - 1) / 4)),
     target: 4 + Math.floor(n * 0.8), // antal nöjda som krävs
-    time: Math.min(240, 150 + n * 3), // sekunder, aldrig mer än fyra minuter
     kinds,
     sneaks: n >= 6,
+    traffic: Math.min(18, 5 + Math.floor(n / 2)), // antal fordon i trafiken
   };
 }
 
@@ -467,8 +468,14 @@ export function buildCity(scene, level) {
     stop.waiting.push({ person, dest });
   };
 
+  const traffic = new Traffic(group, {
+    cols: P.cols, rows: P.rows,
+    nodeX: (j) => roadX(j) + ROAD / 2, nodeZ: (i) => roadZ(i) + ROAD / 2,
+    vertical: (j, i) => !(i === riverRow && !bridges.has(j)), // gatan mellan rad i och i+1
+  }, P.traffic, rnd);
+
   return {
-    params: P, group, solids, stops, addWaiting,
+    params: P, group, solids, stops, addWaiting, traffic,
     size: { x0, x1, z0: NORTH, z1: zEnd },
     update(dt, time) {
       waves.offset.x += dt * 0.004;

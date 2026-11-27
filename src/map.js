@@ -51,7 +51,6 @@ export function drawMap(el, { selected, unlocked, stars }) {
     </g>`;
   };
   const p = levelParams(selected);
-  const mins = Math.floor(p.time / 60), secs = String(p.time % 60).padStart(2, '0');
   el.innerHTML = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" font-family="Bangers, Impact, 'Arial Black', sans-serif">
     <rect width="1600" height="900" fill="#c8e6a0"/>
     <path d="M-20 520 C 300 420, 520 640, 820 500 S 1300 300, 1620 380" fill="none" stroke="#16111f" stroke-width="104"/>
@@ -65,6 +64,6 @@ export function drawMap(el, { selected, unlocked, stars }) {
     ${NODES.map(node).join('')}
     <g transform="translate(800 54) rotate(-1.5)"><rect x="-300" y="-40" width="600" height="80" fill="#f5d90a" stroke="#16111f" stroke-width="7"/><text y="20" text-anchor="middle" font-size="58" fill="#16111f">JANS SPEL · VÄLJ BANA</text></g>
     <g transform="translate(800 862)"><rect x="-470" y="-34" width="940" height="62" fill="#f6efdc" stroke="#16111f" stroke-width="6"/>
-      <text y="10" text-anchor="middle" font-size="36" fill="#16111f">BANA ${selected}:  ${p.target} NÖJDA RESENÄRER PÅ ${mins}:${secs}  ·  ${p.stops} HÅLLPLATSER  ·  A = KÖR</text></g>
+      <text y="10" text-anchor="middle" font-size="36" fill="#16111f">BANA ${selected}:  ${p.target} NÖJDA RESENÄRER  ·  ${p.stops} HÅLLPLATSER  ·  A = KÖR</text></g>
   </svg>`;
 }

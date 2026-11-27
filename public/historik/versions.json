@@ -152,11 +152,23 @@
   {
     "version": 14,
     "date": "27 november 2026",
-    "time": "20:40",
+    "time": "20:28",
     "title": "Stadskartan",
     "text": "En karta över alla 30 banor, som hållplatser längs en slingrande väg genom staden. Klarade banor blir gula och visar sina stjärnor, låsta är grå, och små skyltar berättar var nya sorters passagerare dyker upp. Efter varje klarad bana kommer man tillbaka hit.",
     "images": [
       "v14-1.png"
+    ],
+    "sha": "5d91e10ee69b3b48a4988cb96ee1db328b67dd74"
+  },
+  {
+    "version": 15,
+    "date": "27 november 2026",
+    "time": "20:45",
+    "title": "Trafik",
+    "text": "Staden fick liv: bilar, bussar och långa limousiner (svarta, vita och rosa) kör runt på gatorna. De håller till höger, svänger i korsningarna, stannar om något står i vägen och tutar på bussen om den blockerar. Krockar man blir passagerarna sura. Ju högre bana, desto mer trafik. Tidsgränsen på banorna togs bort: nu gäller bara att få tillräckligt många nöjda resenärer. Och sätena i bussen fick ny form, eftersom de gamla stack in i väggen och flimrade.",
+    "images": [
+      "v15-1.png",
+      "v15-2.png"
     ]
   }
 ]

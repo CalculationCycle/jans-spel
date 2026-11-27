@@ -39,7 +39,6 @@ const store = (key, fallback) => { try { return JSON.parse(localStorage.getItem(
 let unlocked = Math.min(LAST_LEVEL, store('jans-spel-bana', 1)); // högsta bana som är upplåst
 let level = unlocked;
 let city = null;
-let timeLeft = 0;
 let result = null; // null medan man spelar, annars 'won' eller 'lost'
 
 function loadLevel(n) {
@@ -47,7 +46,6 @@ function loadLevel(n) {
   city?.dispose();
   city = buildCity(scene, level);
   ride.setWorld(city);
-  timeLeft = city.params.time;
   result = null;
   $('result').hidden = true;
 }
@@ -88,7 +86,8 @@ function finish(outcome) {
   const p = city.params;
   let html;
   if (outcome === 'won') {
-    const stars = 1 + (ride.unhappy <= 1 ? 1 : 0) + (timeLeft > p.time * 0.25 ? 1 : 0);
+    // Stjärnor: en för klarad bana, två med högst två sura, tre helt utan sura.
+    const stars = 1 + (ride.unhappy <= 2 ? 1 : 0) + (ride.unhappy === 0 ? 1 : 0);
     const best = store('jans-spel-stjarnor', {});
     best[level] = Math.max(best[level] ?? 0, stars);
     try {
@@ -97,7 +96,7 @@ function finish(outcome) {
       localStorage.setItem('jans-spel-bana', JSON.stringify(unlocked));
     } catch { /* privat läge: framstegen sparas inte */ }
     html = `<b>Bana ${level} klar!</b><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`
-      + `<small>${ride.happy} nöjda · ${ride.unhappy} sura · ${Math.ceil(timeLeft)} sekunder kvar</small><small>Tryck A för kartan</small>`;
+      + `<small>${ride.happy} nöjda · ${ride.unhappy} sura</small><small>Tryck A för kartan</small>`;
   } else {
     html = `<b>Tiden är ute!</b><small>${ride.happy} av ${p.target} nöjda resenärer</small><small>Tryck A för att försöka igen</small>`;
   }
@@ -192,10 +191,8 @@ function updatePlayers(dt, inputs, time) {
       if (into > 0.25) turned = true;
       else if (turned && Math.abs(bus.steer) < 0.06) bus.blink = null;
     }
-    // Klockan och målet
-    timeLeft = Math.max(0, timeLeft - dt);
+    // Banan är klar när tillräckligt många har klivit av nöjda. Ingen tidsgräns.
     if (ride.happy >= city.params.target) finish('won');
-    else if (timeLeft === 0) finish('lost');
     // Rollbyte: håll in Start en stund, så att det inte händer av misstag.
     const holding = host && (dIn.swap || hIn.swap) && !reloadHeld();
     swapHeld = holding ? swapHeld + dt : 0;
@@ -253,7 +250,7 @@ function updateHud(inputs) {
     $('driverBox').style.setProperty('--c', driver.css);
     if (phase === 'choosing') {
       setHtml('driverBox', `${who(driver, 'väljer buss')}<h2 class="comic">◀ ${t.name} ▶</h2><small>${t.blurb} · ${ride.seats.length} sittplatser</small>`
-        + `<small>Bana ${level}: ${city.params.target} nöjda på ${Math.round(city.params.time / 60 * 10) / 10} min${' · B = kartan'}</small>`
+        + `<small>Bana ${level}: ${city.params.target} nöjda resenärer${' · B = kartan'}</small>`
         + `<small>${pad ? 'Spak vänster/höger = byt buss · A = kör' : 'Vänster/höger = byt buss · Mellanslag/Enter = kör'}</small>`);
     } else {
       const off = [...ride.wantsOff()].map(([n, c]) => `${n} ${c}`).join(' · ') || 'ingen';
@@ -283,9 +280,7 @@ function updateHud(inputs) {
     setHtml('hostBox', `${who(host, 'bussvärd')}<h2 class="comic"><span class="big">${ride.onboard} ombord</span>Bussvärd</h2>`
       + `<small>${line}</small><small>${pad ? 'Spak gå · A hjälp/biljett · X klartecken · håll Start = byt roll' : 'Gå med riktningstangenter · Mellanslag/Enter hjälp · R/L klartecken · håll E/O = byt roll'}</small>`);
   }
-  const clock = `${Math.floor(timeLeft / 60)}:${String(Math.floor(timeLeft % 60)).padStart(2, '0')}`;
-  setHtml('score', `Bana <b class="comic plain">${level}</b> &nbsp; Nöjda <b class="comic">${ride.happy}/${city.params.target}</b> &nbsp; Sura <b class="comic sour">${ride.unhappy}</b>`
-    + ` &nbsp; <b class="comic ${timeLeft < 30 ? 'sour' : 'plain'}">${clock}</b>`);
+  setHtml('score', `Bana <b class="comic plain">${level}</b> &nbsp; Nöjda <b class="comic">${ride.happy}/${city.params.target}</b> &nbsp; Sura <b class="comic sour">${ride.unhappy}</b>`);
   $('blink').textContent = bus?.blink && phase === 'driving' ? (bus.blink === 'left' ? '◀' : '▶') : '';
   $('blink').className = `comic ${bus?.blink ?? ''} ${bus && bus.blinkMats.left.emissiveIntensity + bus.blinkMats.right.emissiveIntensity > 0 ? 'on' : ''}`;
 }
@@ -355,6 +350,19 @@ function collide(time) {
   if (hit) {
     if (Math.abs(bus.speed) > 5) pow(bus.x, bus.z, time);
     bus.speed *= 0.82;
+  }
+  // Krock med trafiken: bussen studsar undan och alla ombord blir lite sura.
+  let bump = 0, bx = 0, bz = 0;
+  const others = city.traffic.circles();
+  for (const c of bus.circles()) for (const o of others) {
+    const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz) || 0.01;
+    const overlap = c.r + o.r - d;
+    if (overlap > bump) { bump = overlap; bx = dx / d; bz = dz / d; }
+  }
+  if (bump > 0) {
+    bus.nudge(bx * bump, bz * bump);
+    if (Math.abs(bus.speed) > 3) { pow(bus.x, bus.z, time, 'KROCK!'); ride.crash(); }
+    bus.speed *= 0.7;
   }
 }
 
@@ -620,6 +628,7 @@ renderer.setAnimationLoop(() => {
   updatePlayers(dt, inputs, time);
   collide(time);
   city.update(dt, time);
+  for (const car of city.traffic.update(dt, bus && phase === 'driving' ? bus.circles() : [])) pow(car.x, car.z, time, 'TUUT!');
   bus?.sync();
   if (bus) handleRideEvents(time);
   updateWalkers(dt, time);
