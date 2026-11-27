@@ -252,11 +252,22 @@
   {
     "version": 23,
     "date": "27 november 2026",
-    "time": "21:50",
+    "time": "21:57",
     "title": "Vägen till kartan",
     "text": "När bussen står still visar chaufförens ruta nu hur man tar sig tillbaka: B till garaget, och B en gång till för kartan. Tipset hade fallit bort i förra versionen. Floden på kartan hade dessutom en streckad mittlinje, som en väg. Den har fått små vågor i stället.",
     "images": [
       "v23-1.png"
+    ],
+    "sha": "43a6c5f8da8f18b5e4e819f6d23ad0089e2656ab"
+  },
+  {
+    "version": 24,
+    "date": "27 november 2026",
+    "time": "22:05",
+    "title": "Ingen fastnar",
+    "text": "En testförare fastnade mellan en buss i trafiken och ett broräcke och kom inte loss. Nu märker spelet när bussen är fastklämd: trafiken runt omkring backar undan och går att köra förbi en stund. Framför garaget ligger nu alltid ett öppet, stenlagt torg, eftersom ett högt hus annars kunde hamna mitt i bild när man skulle välja buss.",
+    "images": [
+      "v24-1.png"
     ]
   }
 ]

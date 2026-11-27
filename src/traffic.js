@@ -160,7 +160,8 @@ export class Traffic {
         const fwd = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
         if (fwd > 0 && fwd < car.len / 2 + 6 + r && side < 1.4 + r) { blocked = true; byPlayer ||= player; }
       };
-      for (const o of obstacles) check(o.x, o.z, o.r, true);
+      car.yield = Math.max(0, (car.yield ?? 0) - dt); // släpper fram spelarens buss en stund
+      if (!car.yield) for (const o of obstacles) check(o.x, o.z, o.r, true);
       if (car.wait < 6) for (const other of this.cars) if (other !== car) check(other.x, other.z, other.len / 2.5, false);
       car.wait = blocked && car.speed < 0.5 ? car.wait + dt : car.wait >= 6 ? car.wait + dt : 0;
       if (car.wait > 8) car.wait = 0; // kröp förbi en låsning, börja om
@@ -172,6 +173,8 @@ export class Traffic {
       car.hurry = Math.max(0, (car.hurry ?? 0) - dt); // skyndar på efter en tuta
       const target = blocked ? 0 : (car.piece.turn ? 4.5 : nearEnd ? 6 : car.top) * (car.hurry ? 1.6 : 1);
       car.speed += Math.max(-14 * dt, Math.min(3.5 * dt, target - car.speed));
+      // Den som just börjat ge plats backar först en bit längs sin egen väg.
+      if (car.yield > 2.8) { car.speed = 0; car.s = Math.max(0, car.s - 4 * dt); }
       car.s += car.speed * dt;
       while (car.s >= car.piece.len) {
         car.s -= car.piece.len;
@@ -204,10 +207,16 @@ export class Traffic {
     }
   }
 
-  /** Cirklar för krockar med spelarens buss. */
+  /** Bussen sitter fast: fordon inom räckhåll backar undan och går sedan att köra förbi en stund. */
+  makeWay(x, z, reach = 16) {
+    for (const car of this.cars) if (Math.hypot(car.x - x, car.z - z) < reach + car.len / 2) car.yield = 4;
+  }
+
+  /** Cirklar för krockar med spelarens buss. Fordon som ger plats räknas inte. */
   circles() {
     const out = [];
     for (const car of this.cars) {
+      if (car.yield) continue;
       const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
       const n = Math.max(2, Math.round(car.len / 2.2));
       for (let k = 0; k < n; k++) {

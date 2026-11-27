@@ -382,12 +382,26 @@ export function buildCity(scene, level, world) {
     const bx = colX(j), bz = rowZ(i), cx = bx + BLOCK / 2, cz = bz + BLOCK / 2;
     freeBlocks.push({ i, j, bx, bz, cx, cz });
     const r = rnd();
-    const type = r < 0.14 ? 'park' : r < 0.36 ? 'villa' : r < 0.64 ? 'shops' : r < 0.82 ? 'tower' : 'brick';
+    // Rakt framför garaget ligger alltid ett öppet torg, så att inget hus skymmer när man väljer buss.
+    const plaza = i === 0 && bx < 48 && bx + BLOCK > -48;
+    const type = plaza ? 'plaza' : r < 0.14 ? 'park' : r < 0.36 ? 'villa' : r < 0.64 ? 'shops' : r < 0.82 ? 'tower' : 'brick';
     const green = type === 'park' || type === 'villa';
     add(ink(box(BLOCK, 0.22, BLOCK, toon(0xa9a4b5), cx, 0.11, cz), 0.05)).castShadow = false; // trottoar
     if (green) lawns.push({ cx, cz, park: type === 'park' });
     if (green) add(box(BLOCK - 9, 0.08, BLOCK - 9, toon(type === 'park' ? 0x4fae5f : 0x6fbf6a), cx, 0.26, cz), false).receiveShadow = true;
 
+    if (type === 'plaza') {
+      // Stenlagt torg i rutmönster med låga bänkar och planteringar
+      for (let px = 0; px < 4; px++) for (let pz = 0; pz < 4; pz++) {
+        if ((px + pz) % 2) add(box(8.6, 0.05, 8.6, toon(0xc9c2b0), cx - 13.5 + px * 9, 0.25, cz - 13.5 + pz * 9), false).receiveShadow = true;
+      }
+      for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        add(ink(box(4, 0.5, 1, toon(0x8a5a3a), cx + qx * 12, 0.5, cz + qz * 12), 0.04)); // bänk
+        add(ink(box(2.4, 0.6, 2.4, toon(0x7a7590), cx + qx * 17, 0.52, cz + qz * 4), 0.04)); // planteringslåda
+        add(new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), toon(0x3fae5a)), false).position.set(cx + qx * 17, 1.2, cz + qz * 4);
+      }
+      continue;
+    }
     if (type === 'park') {
       for (let k = 0; k < 7; k++) tree(cx + (rnd() - 0.5) * 30, cz + (rnd() - 0.5) * 30, 0.9 + rnd() * 0.6);
       const u = makeUnicorn();

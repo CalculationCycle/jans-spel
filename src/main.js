@@ -505,6 +505,17 @@ function collide(crew, time) {
     if (Math.abs(bus.speed) > 3) { pow(bus.x, bus.z, time, 'KROCK!'); ride.crash(); sounds.crash(); }
     bus.speed *= 0.7;
   }
+  // Fastklämd? Om bussen trycks av både trafik och en vägg, eller gasar utan att komma
+  // någonstans, backar trafiken runt omkring undan och släpper förbi bussen.
+  const input = crew.player.prev;
+  const pushing = input.gas > 0.5 || input.brake > 0.5;
+  // Räknas i bildrutor: trafik som trycker mot bussen medan den försöker köra, eller mot en vägg.
+  crew.stuck = bump > 0 && (hit || pushing) ? (crew.stuck ?? 0) + 1 : Math.max(0, (crew.stuck ?? 0) - 1);
+  if (crew.stuck > 25) {
+    crew.stuck = 0;
+    city.traffic.makeWay(bus.x + Math.sin(bus.heading) * 4, bus.z + Math.cos(bus.heading) * 4);
+    toast('Trafiken backar undan!', crew === B ? 'host' : 'driver');
+  }
 }
 
 /** Två spelarbussar som kör på varandra knuffas isär. */
