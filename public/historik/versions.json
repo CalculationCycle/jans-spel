@@ -107,11 +107,23 @@
   {
     "version": 10,
     "date": "27 november 2026",
-    "time": "20:10",
+    "time": "19:59",
     "title": "Hjulhus",
     "text": "Hjulen flimrade mot karossen eftersom de låg i samma plan som sidoplåten. Nu har bussarna svarta hjulhus och hjul som sticker ut ordentligt.",
     "images": [
       "v10.png"
+    ],
+    "sha": "f3c7ae310c13833b57625df6f44387aac1d25e48"
+  },
+  {
+    "version": 11,
+    "date": "27 november 2026",
+    "time": "20:25",
+    "title": "Nöjd-o-metern",
+    "text": "Varje passagerare har nu ett humör från 0 till 100, som syns som ett litet ansikte: grönt, gult eller rött. Sex sorters passagerare: glad tant (börjar på 100), surkärring (börjar på 40 och ropar HALLÅ tills bussvärden kommer), otålig pendlare, skolbarn som inte kan sitta still, sömntuta och vilsen turist. Väntan på hjälp och ryckig körning sänker humöret, snabb hjälp och mjuk körning höjer det. Den som kliver av med minst 60 räknas som nöjd. Bussvärden har fått en uppmärksamhetskon: allt i bussen är lite avmattat i färgen, utom en kil framför bussvärden. Bara den som står i konen får hjälp, så man måste vända sig åt rätt håll. Nya ordningsregler: man går på fram och av bak. Den som smiter på genom bakdörren utan biljett får skäll av bussvärden, om hen blir påkommen.",
+    "images": [
+      "v11-1.png",
+      "v11-2.png"
     ]
   }
 ]

@@ -4,7 +4,7 @@ import { toon, ink, box, canvasTexture, INK } from './style.js';
 
 /** Garaget: öppningen mot planen och hur djupt det är. */
 export const GARAGE = { halfWidth: 36.5, back: -79, bayZ: -66, bayX: (i, n) => (i - (n - 1) / 2) * 14.5 };
-import { Person, randomLook, stopSignMaterial } from './people.js';
+import { Person, randomPassenger, stopSignMaterial } from './people.js';
 
 export const BOUNDS = { x: 74, z: 49 };
 const PAINT = 0xf5d90a;
@@ -273,8 +273,9 @@ export function buildWorld(scene) {
 
   /** Ställ en väntande passagerare vid hållplatsen. dest = hållplatsen hen ska till. */
   const addWaiting = (stop, dest) => {
-    const person = new Person(randomLook());
+    const person = new Person(randomPassenger());
     person.tag(dest);
+    person.face(person.look.kind.start >= 60 ? 2 : 1);
     const i = stop.waiting.length;
     const tx = -stop.side[1], tz = stop.side[0];
     person.group.position.set(

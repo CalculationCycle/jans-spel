@@ -179,7 +179,7 @@ function updateHud(inputs) {
     setHtml('hostBox', `${who(host, 'bussvärd')}<h2 class="comic"><span class="big">${ride.onboard} ombord</span>Bussvärd</h2>`
       + `<small>${line}</small><small>${pad ? 'Spak gå · A hjälp/biljett · X klartecken · håll Start = byt roll' : 'Gå med riktningstangenter · Mellanslag/Enter hjälp · R/L klartecken · håll E/O = byt roll'}</small>`);
   }
-  setHtml('score', `Poäng <b class="comic">${ride.score}</b>`);
+  setHtml('score', `Nöjda <b class="comic">${ride.happy}</b> &nbsp; Sura <b class="comic sour">${ride.unhappy}</b>`);
 }
 
 let toastTimer;
@@ -276,7 +276,7 @@ function handleRideEvents(time) {
       person.group.rotation.y = Math.atan2(-e.stop.side[1], e.stop.side[0]);
       scene.add(person.group);
       walkers.push({ person, vx: e.stop.side[0] * 1.6, vz: e.stop.side[1] * 1.6, until: time + 2.2 });
-      pow(person.group.position.x, person.group.position.z, time, 'TACK!');
+      pow(person.group.position.x, person.group.position.z, time, e.happy ? 'TACK!' : 'HMPF!');
     }
   }
 }
@@ -418,6 +418,59 @@ const mapCamera = new THREE.OrthographicCamera(-60, 60, 60, -60, 1, 400);
 mapCamera.up.set(0, 0, -1);
 mapCamera.layers.enable(1);
 
+// --- Bussvärdens ruta: avmattade färger utom i uppmärksamhetskonen ------------
+const hostTarget = new THREE.WebGLRenderTarget(2, 2, { samples: 4 });
+const postCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMaterial = new THREE.ShaderMaterial({
+  uniforms: {
+    tex: { value: hostTarget.texture }, a: { value: new THREE.Vector2() }, l: { value: new THREE.Vector2() },
+    r: { value: new THREE.Vector2() }, aspect: { value: 1 }, on: { value: 0 },
+  },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tex; uniform vec2 a, l, r; uniform float aspect, on; varying vec2 vUv;
+    float edge(vec2 p, vec2 p0, vec2 p1) { vec2 e = p1 - p0; return (e.x * (p.y - p0.y) - e.y * (p.x - p0.x)) / length(e); }
+    void main() {
+      vec4 c = texture2D(tex, vUv);
+      vec2 k = vec2(aspect, 1.0);
+      vec2 p = vUv * k, A = a * k, L = l * k, R = r * k;
+      float s = sign(edge(R, A, L));
+      float d = min(min(s * edge(p, A, L), s * edge(p, L, R)), s * edge(p, R, A));
+      float inside = on * smoothstep(-0.012, 0.02, d);
+      float rim = on * smoothstep(0.03, 0.0, abs(d)) * 0.35; // ljus kant runt konen
+      float g = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      vec3 dull = mix(vec3(g), c.rgb, 0.55) * 0.88;
+      vec3 full = c.rgb * 1.08;
+      gl_FragColor = vec4(mix(mix(dull, c.rgb, 1.0 - on), full, inside) + rim * vec3(1.0, 0.85, 0.2), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  depthTest: false,
+});
+const postScene = new THREE.Scene();
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial));
+
+function renderHostPanel(w, lower) {
+  const ratio = renderer.getPixelRatio();
+  hostTarget.setSize(Math.round(w * ratio), Math.round(lower * ratio));
+  ride.fitCamera(w / lower);
+  scene.background = interiorBackdrop;
+  renderer.setRenderTarget(hostTarget);
+  renderer.render(scene, ride.camera);
+  renderer.setRenderTarget(null);
+  const u = postMaterial.uniforms;
+  const pts = ride.conePoints();
+  [u.a, u.l, u.r].forEach((uni, i) => {
+    const v = pts[i].project(ride.camera);
+    uni.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5);
+  });
+  u.aspect.value = w / lower;
+  u.on.value = phase === 'driving' ? 1 : 0;
+  renderer.setViewport(0, 0, w, lower);
+  renderer.setScissor(0, 0, w, lower);
+  renderer.render(postScene, postCamera);
+}
+
 // --- Foto -------------------------------------------------------------------
 let photoBy = null;
 let photoBusy = false;
@@ -513,9 +566,7 @@ renderer.setAnimationLoop(() => {
     pass(0, lower, w, h - lower, camera);
   }
   if (split) {
-    ride.fitCamera(w / lower);
-    scene.background = interiorBackdrop;
-    pass(0, 0, w, lower, ride.camera);
+    renderHostPanel(w, lower);
   }
 
   if (photoBy) {
