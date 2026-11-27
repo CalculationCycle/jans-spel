@@ -24,9 +24,10 @@ export const KINDS = [
 ];
 
 /** Slumpa en passagerare med utseende som hör till typen. */
-export function randomPassenger() {
-  let r = Math.random() * KINDS.reduce((sum, k) => sum + k.weight, 0);
-  const kind = KINDS.find((k) => (r -= k.weight) < 0) ?? KINDS[0];
+export function randomPassenger(allowed = null) {
+  const pool = allowed ? KINDS.filter((k) => allowed.includes(k.id)) : KINDS;
+  let r = Math.random() * pool.reduce((sum, k) => sum + k.weight, 0);
+  const kind = pool.find((k) => (r -= k.weight) < 0) ?? pool[0];
   const look = { kind, skin: pick(SKINS), hair: pick(HAIRS), shirt: pick(SHIRTS) };
   if (kind.id === 'tant') Object.assign(look, { shirt: pick([0xee9ab8, 0xb99be0, 0x9be0c4]), hair: 0xdedbe6 });
   if (kind.id === 'sur') Object.assign(look, { shirt: 0x3a2552, hair: 0xb9b4c4 });

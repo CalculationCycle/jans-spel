@@ -9,7 +9,7 @@ const ORIGIN_Z = 3000;
 const AISLE = 0.36;
 const WALK = 2.2;
 const CONE_REACH = 1.9; // hur långt bussvärden når, i meter
-const CONE_ANGLE = 0.85; // halva konens vinkel, i radianer
+const CONE_ANGLE = 0.55; // halva konens vinkel, i radianer
 
 export class Ride {
   constructor(scene, world) {
@@ -29,6 +29,13 @@ export class Ride {
     this.message = '';
     this.host = { u: 2, v: 0, slide: 0, facing: 0, person: null };
     this.events = []; // { type, text } som main visar
+  }
+
+  /** Ny bana: ny stad, nollställda räknare och väntande passagerare vid hållplatserna. */
+  setWorld(world) {
+    this.world = world;
+    this.happy = 0; this.unhappy = 0; this.smooth = true;
+    this.doorsOpen = false; this.stop = null; this.lastStop = null; this.boardQueue = [];
     for (const s of world.stops) this.fillStop(s, 2 + Math.floor(Math.random() * 2));
   }
 
@@ -180,7 +187,7 @@ export class Ride {
     if (!free.length) return false;
     const seat = free[Math.floor(Math.random() * free.length)];
     // Påstigning sker fram. Men en och annan försöker smita på bak utan biljett.
-    const sneak = this.twoPlayers && this.doors.length > 1 && Math.random() < 0.2;
+    const sneak = this.twoPlayers && this.world.params.sneaks && this.doors.length > 1 && Math.random() < 0.2;
     const door = sneak ? this.doors[1 + Math.floor(Math.random() * (this.doors.length - 1))] : this.doors[0];
     const person = new Person(waiting.person.look);
     person.tag(waiting.dest);
@@ -233,6 +240,7 @@ export class Ride {
   update(dt, bus, hostInput, hostPressed, time) {
     const two = (this.twoPlayers = !!hostInput);
     const { world } = this;
+    if (!world) return;
     const moving = Math.abs(bus.speed) > 1;
     const lat = bus.speed * bus.yawRate;
     // Ryckigt = tvärnit i fart, eller en sväng på gränsen till vad däcken klarar.
@@ -273,7 +281,7 @@ export class Ride {
         const w = this.boardQueue[0];
         if (this.board(w)) {
           this.boardQueue.shift();
-          this.scene.remove(w.person.group);
+          w.person.group.removeFromParent();
           this.boardTimer = 0.75;
         } else {
           // Fullt: resten får vänta kvar på hållplatsen.
@@ -312,7 +320,8 @@ export class Ride {
 
     // Nya väntande passagerare när bussen har åkt
     for (const s of world.stops) {
-      if (s.refill && time > s.refill && s !== near) {
+      if (!s.refill && s.waiting.length < 2) s.refill = time + 5 + Math.random() * 6;
+      if (s.refill && time > s.refill && s !== this.stop) {
         s.refill = 0;
         this.fillStop(s, 1 + Math.floor(Math.random() * 3));
       }

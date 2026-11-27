@@ -130,9 +130,22 @@
   {
     "version": 12,
     "date": "27 november 2026",
-    "time": "20:20",
+    "time": "20:12",
     "title": "Tåligare passagerare",
     "text": "Första provkörningen med humörmätaren visade att passagerarna blev sura alldeles för fort. Varje vanlig inbromsning räknades som ryckig körning. Nu krävs en riktig tvärnit i fart, och humöret sjunker ungefär en tredjedel så snabbt när någon väntar på hjälp.",
-    "images": []
+    "images": [],
+    "sha": "0ab0989e0cef4446a9e4086adb8e8f317a8665b9"
+  },
+  {
+    "version": 13,
+    "date": "27 november 2026",
+    "time": "20:45",
+    "title": "Staden",
+    "text": "Övningsplanen blev en hel stad! Varje bana slumpar fram en egen stad med kvarter, en flod och broar (hängbroar och bågbroar). Husen är av olika slag: tegelhus, betonghöghus, butiker med markiser och skyltar, och villor med trädgård. På taken står reklam för BÄSTA PAPPAN, och här och var finns ballonger och enhörningar. Bana 1 går ut på att få fyra nöjda resenärer innan tiden tar slut, och banorna blir större och svårare upp till bana 30. Bussarna har fått blinkers, och bussvärdens kon är smalare och syns bara som lite starkare färger.",
+    "images": [
+      "v13-1.png",
+      "v13-2.png",
+      "v13-3.png"
+    ]
   }
 ]

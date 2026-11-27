@@ -41,6 +41,13 @@
       #score { top: 3vh; left: 3vh; background: var(--paper); }
       #score b { font-size: 3.6vh; font-weight: 400; margin-left: 0.6vh; color: #2f9e4f; }
       #score b.sour { color: #c0271c; }
+      #score b.plain { color: var(--ink); }
+      #result { top: 30%; left: 50%; transform: translate(-50%, -50%) rotate(-2deg); text-align: center; padding: 2vh 5vh; z-index: 5; }
+      #result b { display: block; font-family: Bangers, Impact, sans-serif; font-weight: 400; font-size: 9vh; line-height: 1.05; }
+      #result .stars { display: block; font-size: 8vh; color: #e08a00; -webkit-text-stroke: 0.3vh var(--ink); letter-spacing: 0.1em; }
+      #result small { display: block; font-size: 2.4vh; margin-top: 0.6vh; }
+      #blink { position: fixed; left: 50%; top: 16vh; transform: translateX(-50%); font-size: 9vh; color: #5a4a20; -webkit-text-stroke: 0.4vh var(--ink); pointer-events: none; }
+      #blink.on { color: #ffb400; text-shadow: 0 0 3vh #ffb400; }
       #version { position: fixed; top: 3vh; right: 3vh; font-size: 1.8vh; color: var(--ink); font-weight: 700; background: var(--paper); border: 0.4vh solid var(--ink); padding: 0.5vh 1.2vh; text-decoration: none; }
 
       .slot { min-width: 46vh; max-width: 70vh; background: var(--paper); border-left: 2.4vh solid var(--c); padding: 0.8vh 1.6vh; transition: bottom 0.4s; }
@@ -89,11 +96,13 @@
     <div id="print"></div>
     <div id="vignette"></div>
     <div id="pows"></div>
-    <div class="caption comic" id="logo"><b>Jans spel</b><span>Busskolan</span></div>
+    <div class="caption comic" id="logo"><b>Jans spel</b><span>Busslinjen</span></div>
     <div class="caption" id="update" hidden></div>
     <div id="gutter"></div>
     <div id="mapFrame"></div>
     <div class="caption" id="score" hidden></div>
+    <div id="blink" class="comic"></div>
+    <div class="caption" id="result" hidden></div>
     <a id="version" href="historik/">historik</a>
     <div class="caption slot" id="driverBox"></div>
     <div class="caption slot" id="hostBox"></div>

@@ -355,9 +355,27 @@ export class Bus {
     this.trailer = type.hitch ? new THREE.Group() : null;
     const built = type.build(this.body, this.trailer);
     this.frontWheels = built.front;
+    // Blinkers i alla fyra hörn. Vänster är +x.
+    this.blinkMats = { left: null, right: null };
+    for (const [side, sx] of [['left', 1], ['right', -1]]) {
+      const mat = (this.blinkMats[side] = new THREE.MeshStandardMaterial({ color: 0x8a4a00, emissive: 0xff9a00, emissiveIntensity: 0 }));
+      const x = sx * (type.width / 2 + 0.03);
+      this.body.add(box(0.14, 0.26, 0.5, mat, x, 1.05, type.frontEnd - 0.5));
+      if (this.trailer) this.trailer.add(box(0.14, 0.26, 0.5, mat, x, 1.05, -type.trailerLen + 0.5));
+      else this.body.add(box(0.14, 0.26, 0.5, mat, x, 1.05, -type.rear + 0.5));
+    }
+    this.blink = null; // 'left', 'right' eller null
     this.x = 0; this.z = 0; this.heading = 0; this.trailerHeading = 0;
     this.speed = 0; this.steer = 0; this.yawRate = 0; this.accel = 0;
     this.locked = false;
+  }
+
+  /** Tänd och släck blinkers i takt. Returnerar sant när lampan lyser. */
+  flash(time) {
+    const on = !!this.blink && Math.floor(time * 2.6) % 2 === 0;
+    this.blinkMats.left.emissiveIntensity = on && this.blink === 'left' ? 3 : 0;
+    this.blinkMats.right.emissiveIntensity = on && this.blink === 'right' ? 3 : 0;
+    return on;
   }
 
   addTo(scene) {
