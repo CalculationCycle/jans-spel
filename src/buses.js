@@ -44,12 +44,12 @@ function side(parent, width, z0, z1, y0, y1, color, sides = 'both') {
     if ((sides === 'left' && sx < 0) || (sides === 'right' && sx > 0)) continue;
     // Varje ny platta sticker ut lite mer än den förra, så att inga ytor hamnar i samma plan.
     const layer = (parent.userData.layers = (parent.userData.layers ?? 0) + 1);
-    const m = box(0.09 + layer * 0.016, y1 - y0, z1 - z0, isGlass ? glass : toon(color), (sx * width) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const m = box(0.09 + layer * 0.006, y1 - y0, z1 - z0, isGlass ? glass : toon(color), (sx * width) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     // Glas får en svart gummilist runt om och stolpar mellan rutorna.
     if (isGlass) {
       m.add(box(0.05, y1 - y0 + 0.12, z1 - z0 + 0.12, toon(0x0b0a0f)));
       const n = Math.max(1, Math.round((z1 - z0) / 1.5));
-      for (let i = 1; i < n; i++) m.add(box(0.13 + layer * 0.016, y1 - y0 + 0.02, 0.07, toon(0x0b0a0f), 0, 0, -(z1 - z0) / 2 + (i * (z1 - z0)) / n));
+      for (let i = 1; i < n; i++) m.add(box(0.1 + layer * 0.006, y1 - y0 + 0.02, 0.07, toon(0x0b0a0f), 0, 0, -(z1 - z0) / 2 + (i * (z1 - z0)) / n));
     }
     parent.add(m);
   }
@@ -81,12 +81,18 @@ function signMat(text, color = '#ffb020') {
 function wheelPair(parent, z, width, r, steer = false) {
   const pivots = [];
   for (const sx of [1, -1]) {
+    // Svart hjulhus på karossen, så att däcket inte ligger i samma plan som sidan.
+    const arch = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.13, r + 0.13, 0.19, 20), toon(0x0b0a0f));
+    arch.rotation.z = Math.PI / 2;
+    arch.position.set((sx * width) / 2, r, z);
+    parent.add(arch);
+    // Hjulet sticker ut tydligt utanför både hjulhus och sidoplåtar.
     const pivot = new THREE.Group();
-    pivot.position.set(sx * (width / 2 - 0.2), r, z);
-    const tyre = ink(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.36, 14), toon(TYRE)), 0.05);
+    pivot.position.set(sx * (width / 2 - 0.07), r, z);
+    const tyre = ink(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.36, 18), toon(TYRE)), 0.04);
     tyre.rotation.z = Math.PI / 2;
     tyre.castShadow = true;
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.4, 14), new THREE.MeshStandardMaterial({ color: 0xc9c6d2, roughness: 0.25, metalness: 0.9 }));
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.42, 14), new THREE.MeshStandardMaterial({ color: 0xc9c6d2, roughness: 0.25, metalness: 0.9 }));
     hub.rotation.z = Math.PI / 2;
     pivot.add(tyre, hub);
     parent.add(pivot);
@@ -199,7 +205,7 @@ function buildDubbeldackare(body) {
   });
   for (const sx of [1, -1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 1.65), decal);
-    p.position.set(sx * (W / 2 + 0.16), 1.45, 3.6);
+    p.position.set(sx * (W / 2 + 0.1), 1.45, 3.6);
     p.rotation.y = (sx * Math.PI) / 2;
     g.add(p);
   }
@@ -289,7 +295,7 @@ function buildNarbuss(body) {
   });
   for (const sx of [1, -1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.64), text);
-    p.position.set(sx * (W / 2 + 0.16), 1.05, 2.2);
+    p.position.set(sx * (W / 2 + 0.1), 1.05, 2.2);
     p.rotation.y = (sx * Math.PI) / 2;
     g.add(p);
   }
