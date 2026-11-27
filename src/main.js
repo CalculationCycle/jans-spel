@@ -356,11 +356,12 @@ function paxHtml(crew) {
 
 function updateHud(inputs) {
   const playing = phase === 'choosing' || phase === 'driving';
-  const duo = mode === 'duo' && phase === 'driving';
+  const halves = mode === 'duo' && playing && !!B.bus; // skärmen delad på mitten, även i garaget
+  const duo = halves && phase === 'driving';
   const split = !!host && playing;
   document.body.classList.toggle('split', split);
-  document.body.classList.toggle('duo', duo);
-  document.body.classList.toggle('two', split || duo);
+  document.body.classList.toggle('duo', halves);
+  document.body.classList.toggle('two', split || halves);
   $('logo').classList.toggle('small', phase !== 'title');
   $('score').hidden = !playing;
   // Stadskartan
@@ -644,6 +645,32 @@ function updateCamera(dt, time, aspect) {
   world.sun.position.set(focus.x + 45, 95, focus.z + 55);
   const top = phase === 'driving' ? Math.max(...crews().map((c) => Math.abs(c.bus.speed) / c.bus.type.maxSpeed)) : 0;
   $('speed').style.opacity = Math.max(0, (top - 0.8) * 2.5);
+}
+
+// --- Bussvalet: kameran går nära och åker med till den buss man har valt ----------
+const markers = players.map((p) => {
+  const m = ink(new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.6, 4), new THREE.MeshBasicMaterial({ color: p.color })), 0.12);
+  m.rotation.x = Math.PI; // spetsen nedåt, pekar på bussen
+  m.visible = false;
+  scene.add(m);
+  return m;
+});
+
+function chooseView(crew, aspect, dt, time) {
+  const { bus } = crew, mid = (bus.type.frontEnd - bus.type.rear) / 2;
+  crew.viewX = crew.viewX === undefined ? bus.x : crew.viewX + (bus.x - crew.viewX) * Math.min(1, dt * 7);
+  const wide = aspect > 2.5; // halv skärm: lägre och närmare, så att bussen och pilen ryms på höjden
+  const back = (wide ? 16 : 21) * Math.max(1, 1.5 / aspect) + (bus.type.frontEnd > 9 ? 3 : 0);
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  camera.position.set(crew.viewX + 7, wide ? 5 : 6.5, bus.z + mid + back);
+  camera.lookAt(crew.viewX, wide ? 2.4 : 1.8, bus.z + mid);
+  const roof = { minibuss: 2.75, narbuss: 2.9, stadsbuss: 3.1, dubbeldackare: 4.2, ledbuss: 3.1, limo: 1.6 }[bus.type.id] ?? 3;
+  const marker = markers[crew.player.index];
+  marker.visible = true;
+  marker.scale.setScalar(wide ? 0.7 : 1);
+  marker.position.set(bus.x, roof + (wide ? 1.3 : 2) + Math.abs(Math.sin(time * 4)) * 0.6, bus.z + mid);
+  marker.rotation.y = time * 2;
 }
 
 // --- Förarvyn: förstaperson med ratt och instrumentbräda ----------------------
@@ -953,10 +980,25 @@ renderer.setAnimationLoop(() => {
       drawMiniMap(v.crew, small, big, wantBig, $(i ? 'mapFrame2' : 'mapFrame'), dt, h);
     });
     $('mapFrame2').style.display = duo ? 'block' : 'none';
+  } else if (phase === 'choosing') {
+    // Bussvalet: en ruta per chaufför, med kameran nära den valda bussen.
+    cockpit.visible = false;
+    if (active.length > 1) {
+      chooseView(A, w / halfH, dt, time);
+      chooseView(B, w / (h - halfH), dt, time); // sätter B:s markör på plats
+      chooseView(A, w / halfH, 0, time);
+      pass(0, h - halfH, w, halfH, camera);
+      chooseView(B, w / (h - halfH), 0, time);
+      pass(0, 0, w, h - halfH, camera);
+    } else {
+      chooseView(A, w / (h - lower), dt, time);
+      pass(0, lower, w, h - lower, camera);
+    }
   } else {
     cockpit.visible = false;
     pass(0, lower, w, h - lower, camera);
   }
+  if (phase !== 'choosing') for (const m of markers) m.visible = false;
   if (window.__overview) { // felsökning: hela staden uppifrån
     camera.position.set(...window.__overview.from);
     camera.lookAt(...window.__overview.at);

@@ -268,6 +268,18 @@
     "text": "En testförare fastnade mellan en buss i trafiken och ett broräcke och kom inte loss. Nu märker spelet när bussen är fastklämd: trafiken runt omkring backar undan och går att köra förbi en stund. Framför garaget ligger nu alltid ett öppet, stenlagt torg, eftersom ett högt hus annars kunde hamna mitt i bild när man skulle välja buss.",
     "images": [
       "v24-1.png"
+    ],
+    "sha": "bd3cfc830ed596fefd68f21fd068b3df2668d8f9"
+  },
+  {
+    "version": 25,
+    "date": "27 november 2026",
+    "time": "22:15",
+    "title": "Tydligare bussval",
+    "text": "När man väljer buss går kameran nu nära och åker med till den buss man har valt, och en studsande pil i spelarens färg pekar på den. Med två chaufförer får var och en sin egen halva av skärmen redan i garaget.",
+    "images": [
+      "v25-1.png",
+      "v25-2.png"
     ]
   }
 ]
