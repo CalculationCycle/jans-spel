@@ -4,7 +4,7 @@ import { toon, ink, box, canvasTexture, INK } from './style.js';
 
 /** Garaget: öppningen mot planen och hur djupt det är. */
 export const GARAGE = { halfWidth: 36.5, back: -79, bayZ: -66, bayX: (i, n) => (i - (n - 1) / 2) * 14.5 };
-import { Person, randomLook } from './people.js';
+import { Person, randomLook, stopSignMaterial } from './people.js';
 
 export const BOUNDS = { x: 74, z: 49 };
 const PAINT = 0xf5d90a;
@@ -242,12 +242,12 @@ export function buildWorld(scene) {
 
   // Hållplatser: en markerad ruta, en kur och en skylt med bokstav
   const stops = [
-    { name: 'A', x: 0, z: 43.5, side: [0, 1] },
-    { name: 'B', x: 68.5, z: 2, side: [1, 0] },
-    { name: 'C', x: -68.5, z: 4, side: [-1, 0] },
+    { name: 'Torget', css: '#e08a00', x: 0, z: 43.5, side: [0, 1] },
+    { name: 'Badet', css: '#1f8fd6', x: 68.5, z: 2, side: [1, 0] },
+    { name: 'Parken', css: '#2f9e4f', x: -68.5, z: 4, side: [-1, 0] },
   ].map((s) => {
     const alongX = s.side[0] === 0;
-    outlineRect(scene, s.x, s.z, alongX ? 17 : 5, alongX ? 5 : 17, 0x4db5ff);
+    outlineRect(scene, s.x, s.z, alongX ? 17 : 5, alongX ? 5 : 17, new THREE.Color(s.css).getHex());
     paint(scene, alongX ? 16.5 : 4.5, alongX ? 4.5 : 16.5, s.x, s.z, 0x4a5f8a).position.y = 0.02;
     const kur = new THREE.Group();
     kur.add(ink(box(5.4, 0.18, 1.7, toon(0x2f7fd1), 0, 2.5, 0), 0.06));
@@ -258,25 +258,13 @@ export function buildWorld(scene) {
     kur.rotation.y = Math.atan2(-s.side[0], -s.side[1]);
     kur.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
     scene.add(kur);
-    const plate = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: canvasTexture(128, 128, (c) => {
-        c.fillStyle = '#f5d90a';
-        c.strokeStyle = '#16111f';
-        c.lineWidth = 12;
-        c.fillRect(8, 8, 112, 112);
-        c.strokeRect(8, 8, 112, 112);
-        c.fillStyle = '#16111f';
-        c.font = '900 96px Bangers, Impact, "Arial Black", sans-serif';
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.fillText(s.name, 64, 70);
-      }),
-    }));
-    plate.scale.setScalar(3);
+    const plate = new THREE.Sprite(stopSignMaterial(s));
+    plate.material.depthTest = false;
+    plate.scale.set(6.4, 2, 1);
     plate.position.set(kur.position.x, 5.2, kur.position.z);
     scene.add(plate, ink(box(0.16, 4, 0.16, toon(0x2b2733), kur.position.x, 2, kur.position.z), 0.04));
     const mapLetter = new THREE.Sprite(plate.material);
-    mapLetter.scale.setScalar(16);
+    mapLetter.scale.set(30, 9.4, 1);
     mapLetter.position.set(s.x, 40, s.z);
     mapLetter.layers.set(1);
     scene.add(mapLetter);
@@ -286,6 +274,7 @@ export function buildWorld(scene) {
   /** Ställ en väntande passagerare vid hållplatsen. dest = hållplatsen hen ska till. */
   const addWaiting = (stop, dest) => {
     const person = new Person(randomLook());
+    person.tag(dest);
     const i = stop.waiting.length;
     const tx = -stop.side[1], tz = stop.side[0];
     person.group.position.set(

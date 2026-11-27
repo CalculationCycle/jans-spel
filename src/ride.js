@@ -174,6 +174,7 @@ export class Ride {
     const seat = free[Math.floor(Math.random() * free.length)];
     const door = this.doors[0]; // påstigning fram
     const person = new Person(waiting.person.look);
+    person.tag(waiting.dest);
     this.root.add(person.group);
     const p = {
       person, seat, dest: waiting.dest, ticket: !this.twoPlayers, asleep: false, wake: false,
@@ -217,7 +218,7 @@ export class Ride {
     const { world } = this;
     const moving = Math.abs(bus.speed) > 1;
     const lat = bus.speed * bus.yawRate;
-    const jolt = Math.abs(bus.accel) > 7.5 || Math.abs(lat) > 6.8;
+    const jolt = Math.abs(bus.accel) > 11 || Math.abs(lat) > 7.8;
 
     // --- Hållplatser ---
     const mid = (bus.type.frontEnd - bus.type.rear) / 2;
@@ -273,6 +274,7 @@ export class Ride {
             this.score -= 10;
             p.wake = false; p.asleep = false;
             p.dest = world.stops[(world.stops.indexOf(this.stop) + 1) % world.stops.length];
+            p.person.tag(p.dest);
             if (p.state === 'seated') p.person.say(null);
             this.events.push({ type: 'toast', text: 'Någon missade sin hållplats! −10' });
           }

@@ -309,31 +309,31 @@ export const BUS_TYPES = [
     id: 'minibuss',
     eye: [0.45, 1.8, 3.85], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 5.2, per: 1, doors: [4.2] }, color: 0xf1eee6, name: 'Minibuss', blurb: '7 meter · kvick och lättkörd', build: buildMinibuss,
-    wheelbase: 4.4, rear: 1.5, frontEnd: 5.9, width: 2.05, maxSpeed: 19, accel: 6.5, maxSteer: 0.6, lean: 1,
+    wheelbase: 4.4, rear: 1.5, frontEnd: 5.9, width: 2.05, maxSpeed: 29, accel: 10, maxSteer: 0.6, lean: 1,
   },
   {
     id: 'narbuss',
     eye: [0.5, 1.9, 3.9], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 5.6, per: 1, doors: [4.3] }, color: 0x1f9be0, name: 'Närbuss', blurb: '7,5 meter · coolast i stan', build: buildNarbuss,
-    wheelbase: 4.3, rear: 1.7, frontEnd: 5.95, width: 2.2, maxSpeed: 18, accel: 5.5, maxSteer: 0.66, lean: 1.2,
+    wheelbase: 4.3, rear: 1.7, frontEnd: 5.95, width: 2.2, maxSpeed: 27, accel: 9, maxSteer: 0.66, lean: 1.2,
   },
   {
     id: 'stadsbuss',
     eye: [0.6, 2.05, 7.9], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 10.6, per: 2, doors: [9.5, 5.2] }, color: 0x16a892, name: 'Stadsbuss', blurb: '12 meter · lagom svår', build: buildStadsbuss,
-    wheelbase: 5.9, rear: 2.9, frontEnd: 9.1, width: 2.55, maxSpeed: 15, accel: 3.8, maxSteer: 0.72, lean: 1,
+    wheelbase: 5.9, rear: 2.9, frontEnd: 9.1, width: 2.55, maxSpeed: 23, accel: 6.5, maxSteer: 0.72, lean: 1,
   },
   {
     id: 'dubbeldackare',
     eye: [0.6, 2.05, 8.2], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 10.8, per: 2, doors: [9.7] }, color: 0xd8362a, name: 'Dubbeldäckare', blurb: '12,5 meter · hög och vinglig', build: buildDubbeldackare,
-    wheelbase: 6.5, rear: 3.1, frontEnd: 9.4, width: 2.55, maxSpeed: 13.5, accel: 3.2, maxSteer: 0.7, lean: 2.4,
+    wheelbase: 6.5, rear: 3.1, frontEnd: 9.4, width: 2.55, maxSpeed: 21, accel: 5.5, maxSteer: 0.7, lean: 2.4,
   },
   {
     id: 'ledbuss',
     eye: [0.6, 2.05, 7.7], // förarens ögon: vänster, upp, framåt från bakaxeln
     interior: { len: 16.5, per: 2, doors: [15.4, 10.4, 4.4], joint: 7.4 }, color: 0xf2c21a, name: 'Ledbuss', blurb: '18 meter · svårast, särskilt att backa', build: buildLedbuss,
-    wheelbase: 6.4, rear: 1.6, frontEnd: 8.9, width: 2.55, maxSpeed: 14, accel: 3, maxSteer: 0.72, lean: 1,
+    wheelbase: 6.4, rear: 1.6, frontEnd: 8.9, width: 2.55, maxSpeed: 21.5, accel: 5.2, maxSteer: 0.72, lean: 1,
     hitch: 2.2, trailerAxle: 4.3, trailerLen: 7.3,
   },
 ];
@@ -385,7 +385,7 @@ export class Bus {
 
     if (gas > 0 && this.speed < t.maxSpeed) this.speed += gas * t.accel * (this.speed < 0 ? 2.5 : 1) * dt;
     if (brake > 0) {
-      if (this.speed > 0.3) this.speed = Math.max(0, this.speed - brake * 11 * dt);
+      if (this.speed > 0.3) this.speed = Math.max(0, this.speed - brake * 14 * dt);
       else if (!this.locked && this.speed > -t.maxSpeed * 0.35) this.speed -= brake * t.accel * 0.8 * dt;
       else if (this.locked) this.speed = 0;
     }
@@ -399,7 +399,7 @@ export class Bus {
     this.steer += (target - this.steer) * Math.min(1, dt * 6);
 
     let yaw = (-this.speed / t.wheelbase) * Math.tan(this.steer);
-    const grip = 7.5 / Math.max(1, Math.abs(this.speed)); // däcken orkar bara en viss sidokraft
+    const grip = 9 / Math.max(1, Math.abs(this.speed)); // däcken orkar bara en viss sidokraft
     yaw = Math.max(-grip, Math.min(grip, yaw));
     this.yawRate = yaw;
 

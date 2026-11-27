@@ -89,6 +89,18 @@
     "images": [
       "v8-1.png",
       "v8-2.png"
+    ],
+    "sha": "7f3f6c31baaa16daa5eb0dd6cca1e1d0642aa89b"
+  },
+  {
+    "version": 9,
+    "date": "27 november 2026",
+    "time": "20:30",
+    "title": "Torget, Badet och Parken",
+    "text": "Hållplatserna fick riktiga namn och egna färger i stället för bokstäver. Varje passagerare har en liten skylt över huvudet som visar vart hen ska, både på hållplatsen och inne i bussen. Och bussarna går mycket fortare: minibussen gör över 100 km/h.",
+    "images": [
+      "v9-1.png",
+      "v9-2.png"
     ]
   }
 ]

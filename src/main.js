@@ -152,13 +152,13 @@ function updateHud(inputs) {
       setHtml('driverBox', `${who(driver, 'väljer buss')}<h2 class="comic">◀ ${t.name} ▶</h2><small>${t.blurb} · ${ride.seats.length} sittplatser</small>`
         + `<small>${pad ? 'Spak vänster/höger = byt · A = kör' : 'Vänster/höger = byt · Mellanslag/Enter = kör'}</small>`);
     } else {
-      const off = [...ride.wantsOff()].map(([n, c]) => `${n}: ${c}`).join(' · ') || 'ingen';
+      const off = [...ride.wantsOff()].map(([n, c]) => `${n} ${c}`).join(' · ') || 'ingen';
       const mid = (t.frontEnd - t.rear) / 2;
       const cx = bus.x + Math.sin(bus.heading) * mid, cz = bus.z + Math.cos(bus.heading) * mid;
       const nearStop = world.stops.find((st) => Math.hypot(st.x - cx, st.z - cz) < 7);
       const status = ride.doorsOpen ? `<b class="warn">Dörrarna öppna.</b> ${ride.message}`
-        : nearStop && nearStop !== ride.lastStop ? `<b class="warn">Hållplats ${nearStop.name}: stanna här!</b>`
-          : `Ska av vid ${off} · väntar: ${world.stops.map((st) => `${st.name} ${st.waiting.length}`).join(', ')}`;
+        : nearStop && nearStop !== ride.lastStop ? `<b class="warn">${nearStop.name}: stanna här!</b>`
+          : `Ska av: ${off} · väntar: ${world.stops.map((st) => `${st.name} ${st.waiting.length}`).join(', ')}`;
       setHtml('driverBox', `${who(driver, 'chaufför')}<h2 class="comic"><span class="big">${Math.round(Math.abs(bus.speed) * 3.6)} km/h</span>${t.name}</h2>`
         + `<small>${status}</small><small>${pad ? 'RT/A gas · LT broms/back · B byt buss · Y foto' : 'Gas/broms/styr · Q eller Backsteg byt buss'}${host ? (pad ? ' · håll Start = byt roll' : ' · håll E/O = byt roll') : ''}</small>`);
     }

@@ -43,6 +43,31 @@ function bubbleMaterial(text) {
   return bubbleCache.get(text);
 }
 
+const tagCache = new Map();
+/** Liten skylt i hållplatsens färg med dess namn. */
+export function stopSignMaterial(stop) {
+  if (!tagCache.has(stop.name)) {
+    const map = canvasTexture(256, 80, (c, w, h) => {
+      c.fillStyle = stop.css;
+      c.strokeStyle = '#16111f';
+      c.lineWidth = 8;
+      c.beginPath();
+      c.roundRect(5, 5, w - 10, h - 10, 16);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ffffff';
+      c.font = '900 46px Bangers, Impact, "Arial Black", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineWidth = 6;
+      c.strokeText(stop.name.toUpperCase(), w / 2, h / 2 + 3);
+      c.fillText(stop.name.toUpperCase(), w / 2, h / 2 + 3);
+    });
+    tagCache.set(stop.name, new THREE.SpriteMaterial({ map, depthTest: false }));
+  }
+  return tagCache.get(stop.name);
+}
+
 export class Person {
   constructor(look, capColor = null) {
     this.look = look;
@@ -71,6 +96,12 @@ export class Person {
     this.bubble.visible = false;
     this.bubble.renderOrder = 10;
     this.group.add(this.bubble);
+    this.sign = new THREE.Sprite();
+    this.sign.scale.set(0.95, 0.3, 1);
+    this.sign.visible = false;
+    this.sign.renderOrder = 9;
+    this.group.add(this.sign);
+    this.pose('stand');
     for (const m of [this.legs, this.torso, this.head]) m.castShadow = true;
   }
 
@@ -82,7 +113,16 @@ export class Person {
     this.upper.position.y = name === 'sit' ? -0.12 : 0;
     this.group.rotation.x = name === 'fallen' ? -Math.PI / 2 : 0;
     this.group.position.y = name === 'fallen' ? 0.22 : 0;
-    this.bubble.position.set(0, name === 'fallen' ? 0.4 : name === 'sit' ? 1.85 : 2.0, name === 'fallen' ? -1.0 : 0);
+    // Skylten sitter strax över huvudet och pratbubblan ovanför den.
+    const top = name === 'sit' ? 1.6 : 1.75;
+    if (name === 'fallen') { this.sign.position.set(0, 0.3, -0.55); this.bubble.position.set(0, 0.4, -1.1); }
+    else { this.sign.position.set(0, top, 0); this.bubble.position.set(0, top + 0.5, 0); }
+  }
+
+  /** Visa vilken hållplats personen ska till. */
+  tag(stop) {
+    this.sign.material = stopSignMaterial(stop);
+    this.sign.visible = true;
   }
 
   say(text) {
