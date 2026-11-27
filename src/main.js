@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Bus, BUS_TYPES } from './buses.js';
 import { buildWorld, GARAGE } from './world.js';
 import { buildCity } from './city.js';
+import { drawMap } from './map.js';
 import { toon, ink, makeEnvironment } from './style.js';
 import { Person } from './people.js';
 import { Ride } from './ride.js';
@@ -74,7 +75,8 @@ const players = [
 
 let driver = null; // spelaren som kör
 let host = null; // spelaren som är bussvärd
-let phase = 'title'; // 'title' | 'choosing' | 'driving'
+let phase = 'title'; // 'title' | 'map' | 'choosing' | 'driving'
+let mapShown = ''; // senast ritade karta (bana och upplåsning)
 let choice = 2;
 let bus = null;
 let swapHeld = 0;
@@ -95,7 +97,7 @@ function finish(outcome) {
       localStorage.setItem('jans-spel-bana', JSON.stringify(unlocked));
     } catch { /* privat läge: framstegen sparas inte */ }
     html = `<b>Bana ${level} klar!</b><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`
-      + `<small>${ride.happy} nöjda · ${ride.unhappy} sura · ${Math.ceil(timeLeft)} sekunder kvar</small><small>Tryck A för ${level < LAST_LEVEL ? 'nästa bana' : 'att köra igen'}</small>`;
+      + `<small>${ride.happy} nöjda · ${ride.unhappy} sura · ${Math.ceil(timeLeft)} sekunder kvar</small><small>Tryck A för kartan</small>`;
   } else {
     html = `<b>Tiden är ute!</b><small>${ride.happy} av ${p.target} nöjda resenärer</small><small>Tryck A för att försöka igen</small>`;
   }
@@ -131,7 +133,7 @@ function updatePlayers(dt, inputs, time) {
       p.joined = true;
       if (input.nonStandard) toast(`${p.name}: kontrollen har ovanlig knapplayout, knapparna kan sitta fel.`);
       p.prev = { ...input, dir: input.steer > 0.5 ? 1 : input.steer < -0.5 ? -1 : 0, confirm: true };
-      if (!driver) { driver = p; phase = 'choosing'; giveBus(); }
+      if (!driver) { driver = p; phase = 'map'; }
       else { host = p; ride.setColors(driver.color, host.color); }
     }
   }
@@ -139,15 +141,19 @@ function updatePlayers(dt, inputs, time) {
   const dIn = driver && inputs[driver.index], dP = driver && pressedOf(driver);
   const hIn = host && inputs[host.index], hP = host ? pressedOf(host) : {};
 
-  if (phase === 'choosing') {
+  if (phase === 'map') {
+    // Stadskartan: vänster/höger väljer bland upplåsta banor, A kör.
+    if (dP.dir || dP.dirY) level = Math.max(1, Math.min(unlocked, level + (dP.dir || -dP.dirY)));
+    if (dP.confirm) {
+      loadLevel(level);
+      phase = 'choosing';
+      giveBus();
+    }
+  } else if (phase === 'choosing') {
+    if (dP.back) phase = 'map';
     if (dP.dir) {
       choice = (choice + dP.dir + BUS_TYPES.length) % BUS_TYPES.length;
       giveBus();
-    }
-    // Upp/ner byter bana bland dem som är upplåsta.
-    if (dP.dirY) {
-      const next = Math.max(1, Math.min(unlocked, level - dP.dirY));
-      if (next !== level) { loadLevel(next); giveBus(); }
     }
     if (dP.confirm) phase = 'driving';
     bus.update(dt, null);
@@ -156,9 +162,17 @@ function updatePlayers(dt, inputs, time) {
     bus.locked = true;
     bus.update(dt, null);
     if (dP.confirm) {
-      loadLevel(result === 'won' ? Math.min(LAST_LEVEL, level + 1) : level);
-      phase = 'choosing';
-      giveBus();
+      if (result === 'won') {
+        // Tillbaka till kartan, med nästa bana vald.
+        level = Math.min(LAST_LEVEL, level + 1);
+        result = null;
+        $('result').hidden = true;
+        phase = 'map';
+      } else {
+        loadLevel(level);
+        phase = 'choosing';
+        giveBus();
+      }
     }
   } else if (phase === 'driving') {
     const still = Math.abs(bus.speed) < 0.3;
@@ -195,7 +209,7 @@ function updatePlayers(dt, inputs, time) {
     }
     if (!holding) swapDone = false;
   }
-  if (bus && !result) ride.update(dt, bus, phase === 'driving' ? hIn : null, hP, time);
+  if (bus && !result && phase !== 'map') ride.update(dt, bus, phase === 'driving' ? hIn : null, hP, time);
   bus?.flash(time);
 
   for (const p of players) {
@@ -213,10 +227,22 @@ function setHtml(id, html) {
 }
 
 function updateHud(inputs) {
-  const split = !!host && phase !== 'title';
+  const playing = phase === 'choosing' || phase === 'driving';
+  const split = !!host && playing;
   document.body.classList.toggle('split', split);
   $('logo').classList.toggle('small', phase !== 'title');
-  $('score').hidden = phase === 'title';
+  $('score').hidden = !playing;
+  // Stadskartan
+  $('map').hidden = phase !== 'map';
+  document.body.classList.toggle('onmap', phase === 'map');
+  $('driverBox').hidden = phase === 'map';
+  $('hostBox').hidden = phase === 'map' && !!host;
+  if (phase === 'map') {
+    const key = `${level}/${unlocked}`;
+    if (mapShown !== key) { mapShown = key; drawMap($('map'), { selected: level, unlocked, stars: store('jans-spel-stjarnor', {}) }); }
+    return;
+  }
+  mapShown = '';
 
   const who = (p, role) => `<div class="who" style="color:${p.css}">${p.name} · ${role}</div>`;
   if (!driver) {
@@ -227,7 +253,7 @@ function updateHud(inputs) {
     $('driverBox').style.setProperty('--c', driver.css);
     if (phase === 'choosing') {
       setHtml('driverBox', `${who(driver, 'väljer buss')}<h2 class="comic">◀ ${t.name} ▶</h2><small>${t.blurb} · ${ride.seats.length} sittplatser</small>`
-        + `<small>Bana ${level} av ${unlocked} upplåsta: ${city.params.target} nöjda på ${Math.round(city.params.time / 60 * 10) / 10} min${unlocked > 1 ? ' · upp/ner byter bana' : ''}</small>`
+        + `<small>Bana ${level}: ${city.params.target} nöjda på ${Math.round(city.params.time / 60 * 10) / 10} min${' · B = kartan'}</small>`
         + `<small>${pad ? 'Spak vänster/höger = byt buss · A = kör' : 'Vänster/höger = byt buss · Mellanslag/Enter = kör'}</small>`);
     } else {
       const off = [...ride.wantsOff()].map(([n, c]) => `${n} ${c}`).join(' · ') || 'ingen';
@@ -403,7 +429,7 @@ let tilt = 0.2; // kamerans höjd: 0 = i marknivå, 1 = rakt uppifrån
 function updateCamera(dt, time, aspect) {
   const want = new THREE.Vector3();
   let wantDist, wantTilt = 0.56;
-  if (!bus) {
+  if (!bus || phase === 'map') {
     want.set(Math.sin(time * 0.2) * 16, 3, -62); // visa upp bussarna i garaget
     wantDist = 50;
     wantTilt = 0.2;
@@ -602,7 +628,7 @@ renderer.setAnimationLoop(() => {
 
   // Två serierutor: chauffören överst, bussvärden underst.
   const w = innerWidth, h = innerHeight;
-  const split = !!host && phase !== 'title';
+  const split = !!host && (phase === 'choosing' || phase === 'driving');
   const lower = split ? Math.round(h * SPLIT) : 0;
   const firstPerson = phase === 'driving';
   updateCamera(dt, time, w / (h - lower));
