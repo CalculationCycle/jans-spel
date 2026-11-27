@@ -3,7 +3,7 @@
 let ctx = null;
 let master = null;
 let engine = null;
-let horn = 0; // tidpunkt då pågående trumpetstöt är slut
+let horn = null; // tutan som ljuder just nu
 
 export function unlockAudio() {
   try {
@@ -130,50 +130,48 @@ export const sounds = {
   doors() { noise(0.55, { vol: 0.16, freq: 3000 }); },
   bell() { tone(1568, 0.5, { vol: 0.22 }); tone(2093, 0.7, { vol: 0.18, delay: 0.12 }); },
   /**
-   * Bussens tuta: en elefant som trumpetar. Tonen far upp, skorrar och faller,
-   * med raspig klang och lite luft. Hålls knappen in trumpetar den igen.
+   * Bussens tuta: som när pappa blir sur i trafiken. Två korta, arga stötar
+   * och sedan en lång, ilsken ton som håller i sig så länge knappen hålls in.
    */
   horn(on) {
-    if (!audioReady() || !on || ctx.currentTime < horn) return;
-    const t = ctx.currentTime, dur = 1.25;
-    horn = t + dur + 0.15;
-    const out = ctx.createGain(), band = ctx.createBiquadFilter(), shaper = ctx.createWaveShaper();
-    // Mjuk överstyrning ger den raspiga mässingsklangen.
-    const curve = new Float32Array(256);
-    for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 3.2); }
-    shaper.curve = curve;
-    band.type = 'bandpass';
-    band.frequency.setValueAtTime(900, t);
-    band.frequency.linearRampToValueAtTime(1900, t + 0.3);
-    band.frequency.linearRampToValueAtTime(1100, t + dur);
-    band.Q.value = 0.9;
-    out.gain.setValueAtTime(0.0001, t);
-    out.gain.exponentialRampToValueAtTime(0.3, t + 0.06);
-    out.gain.setValueAtTime(0.3, t + dur - 0.35);
-    out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    // Skorrandet: styrkan darrar snabbt.
-    const rough = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
-    lfo.frequency.setValueAtTime(34, t);
-    lfo.frequency.linearRampToValueAtTime(22, t + dur);
-    depth.gain.value = 0.45;
-    rough.gain.value = 0.6;
-    lfo.connect(depth); depth.connect(rough.gain);
-    for (const [mult, type, vol] of [[1, 'sawtooth', 0.6], [1.012, 'sawtooth', 0.5], [2.01, 'square', 0.18]]) {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type;
-      g.gain.value = vol;
-      // Trumpetstöten: upp från 420 Hz till 980, lite ner, upp igen och så faller den.
-      o.frequency.setValueAtTime(420 * mult, t);
-      o.frequency.exponentialRampToValueAtTime(980 * mult, t + 0.22);
-      o.frequency.exponentialRampToValueAtTime(860 * mult, t + 0.5);
-      o.frequency.exponentialRampToValueAtTime(1040 * mult, t + 0.75);
-      o.frequency.exponentialRampToValueAtTime(520 * mult, t + dur);
-      o.connect(g); g.connect(shaper);
-      o.start(t); o.stop(t + dur + 0.05);
+    if (!audioReady() || on === !!horn) return;
+    const t = ctx.currentTime;
+    if (!on) {
+      // Släpp: tonen klipps tvärt, som när man lyfter handen från ratten.
+      horn.gain.gain.cancelScheduledValues(t);
+      horn.gain.gain.setTargetAtTime(0.0001, t, 0.02);
+      for (const o of horn.oscs) o.stop(t + 0.15);
+      horn = null;
+      return;
     }
-    shaper.connect(rough); rough.connect(band); band.connect(out); out.connect(master);
-    lfo.start(t); lfo.stop(t + dur + 0.05);
-    noise(dur * 0.8, { vol: 0.07, type: 'bandpass', freq: 1500 }); // luften genom snabeln
+    const gain = ctx.createGain(), band = ctx.createBiquadFilter(), shaper = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) curve[i] = Math.tanh((i / 128 - 1) * 4); // skrällig överstyrning
+    shaper.curve = curve;
+    band.type = 'peaking';
+    band.frequency.value = 2100;
+    band.Q.value = 1.1;
+    band.gain.value = 9;
+    // TUT, TUT, TUUUUUUT
+    const g = gain.gain, loud = 0.3;
+    g.setValueAtTime(0.0001, t);
+    for (const [from, to] of [[0, 0.11], [0.17, 0.28]]) {
+      g.setValueAtTime(loud, t + from);
+      g.setValueAtTime(0.0001, t + to);
+    }
+    g.setValueAtTime(loud, t + 0.36);
+    // Två toner som skär sig lite mot varandra, som på en vanlig biltuta.
+    const oscs = [415, 418, 524, 527].map((f, i) => {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = i % 2 ? 'square' : 'sawtooth';
+      o.frequency.value = f;
+      og.gain.value = 0.5;
+      o.connect(og); og.connect(shaper);
+      o.start(t);
+      return o;
+    });
+    shaper.connect(band); band.connect(gain); gain.connect(master);
+    horn = { gain, oscs };
   },
   honk() { tone(440, 0.4, { type: 'sawtooth', vol: 0.08, cutoff: 2200, hold: true }); tone(554, 0.4, { type: 'sawtooth', vol: 0.08, cutoff: 2200, hold: true }); },
   crash() { noise(0.35, { vol: 0.4, type: 'lowpass', freq: 500 }); tone(90, 0.3, { type: 'sine', vol: 0.4, to: 40 }); },
