@@ -196,11 +196,24 @@
   {
     "version": 18,
     "date": "27 november 2026",
-    "time": "21:15",
+    "time": "21:10",
     "title": "Punkare och tuta",
     "text": "Punkarna har flyttat in i staden: tuppkam i grönt, rosa, blått eller gult, svart jacka med nitar. De är alltid glada och tappar humöret mycket långsammare än andra. Bussen har också fått en tuta (X på handkontrollen). Fordon framför bussen skyndar på när man tutar.",
     "images": [
       "v18-1.png"
+    ],
+    "sha": "384eee7ab1d9470d19ae02e5c4c2e65696d5218c"
+  },
+  {
+    "version": 19,
+    "date": "27 november 2026",
+    "time": "21:25",
+    "title": "Inställningar och djur",
+    "text": "På kartan finns nu Inställningar (Y på handkontrollen), där familjekoden skrivs in med ett tangentbord på skärmen. Spelet kontrollerar direkt att koden stämmer. Foton skickas sedan raka vägen till molnet, och inget sparas längre på datorn. Staden har också fått djur: fågelflockar som kretsar över hustaken, kaniner som skuttar runt på gräsmattorna och delfiner som hoppar i floden. Och håller man in Select växer den lilla kartan upp till helskärm och visar hela staden, tills man släpper knappen.",
+    "images": [
+      "v19-1.png",
+      "v19-2.png",
+      "v19-3.png"
     ]
   }
 ]

@@ -51,6 +51,22 @@
       #map[hidden], .slot[hidden] { display: none; }
       #hostBox, #version, #update, #toast { z-index: 4; }
       body.onmap #hostBox { top: 2vh; left: 2vh; right: auto; bottom: auto; min-width: 0; transform: rotate(-1deg) scale(0.8); transform-origin: top left; }
+      #settings { position: fixed; inset: 0; z-index: 6; background: rgba(22, 17, 31, 0.72); display: flex; align-items: center; justify-content: center; text-transform: none; }
+      #settings[hidden] { display: none; }
+      #settings .panel { background: var(--paper); border: 0.6vh solid var(--ink); box-shadow: 1vh 1vh 0 var(--ink); padding: 2.5vh 4vh; max-width: 110vh; text-align: center; }
+      #settings h2 { margin: 0 0 1vh; font-size: 6vh; font-weight: 400; text-transform: uppercase; }
+      #settings p { margin: 0.6vh 0; font-size: 2.3vh; }
+      #settings .state { font-weight: 700; }
+      #settings .status { min-height: 3vh; font-weight: 700; color: #c0271c; }
+      #settings .field { margin: 1.5vh auto; padding: 1vh 2vh; min-height: 4.4vh; font-size: 3.6vh; font-family: "Courier New", monospace; font-weight: 700; background: #fff; border: 0.5vh solid var(--ink); letter-spacing: 0.08em; }
+      #settings .field i { opacity: 0.4; font-weight: 400; }
+      #settings .field b { animation: blinkcur 1s steps(2) infinite; }
+      @keyframes blinkcur { 50% { opacity: 0; } }
+      #settings .krow { display: flex; justify-content: center; gap: 0.8vh; margin: 0.8vh 0; }
+      #settings .key { min-width: 5.4vh; padding: 1vh 0.6vh; font-size: 3vh; font-weight: 700; background: #fff; border: 0.4vh solid var(--ink); }
+      #settings .key.wide { padding: 1vh 1.6vh; font-size: 2.3vh; }
+      #settings .key.sel { background: var(--yellow); transform: scale(1.15); box-shadow: 0.5vh 0.5vh 0 var(--ink); }
+      #settings small { display: block; margin-top: 1.2vh; font-size: 1.8vh; }
       #blink { position: fixed; left: 50%; top: 16vh; transform: translateX(-50%); font-size: 9vh; color: #5a4a20; -webkit-text-stroke: 0.4vh var(--ink); pointer-events: none; }
       #blink.on { color: #ffb400; text-shadow: 0 0 3vh #ffb400; }
       #version { position: fixed; top: 3vh; right: 3vh; font-size: 1.8vh; color: var(--ink); font-weight: 700; background: var(--paper); border: 0.4vh solid var(--ink); padding: 0.5vh 1.2vh; text-decoration: none; }
@@ -108,6 +124,7 @@
     <div id="gutter"></div>
     <div id="mapFrame"></div>
     <div id="map" hidden></div>
+    <div id="settings" hidden></div>
     <div class="caption" id="score" hidden></div>
     <div id="blink" class="comic"></div>
     <div class="caption" id="result" hidden></div>

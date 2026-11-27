@@ -350,6 +350,7 @@ export function buildCity(scene, level) {
     balloons.push({ bunch, phase: rnd() * 6 });
   };
 
+  const lawns = [];
   const freeBlocks = [];
   for (let i = 0; i < P.rows; i++) for (let j = 0; j < P.cols; j++) {
     if (i === riverRow) continue;
@@ -359,6 +360,7 @@ export function buildCity(scene, level) {
     const type = r < 0.14 ? 'park' : r < 0.36 ? 'villa' : r < 0.64 ? 'shops' : r < 0.82 ? 'tower' : 'brick';
     const green = type === 'park' || type === 'villa';
     add(ink(box(BLOCK, 0.22, BLOCK, toon(0xa9a4b5), cx, 0.11, cz), 0.05)).castShadow = false; // trottoar
+    if (green) lawns.push({ cx, cz, park: type === 'park' });
     if (green) add(box(BLOCK - 9, 0.08, BLOCK - 9, toon(type === 'park' ? 0x4fae5f : 0x6fbf6a), cx, 0.26, cz), false).receiveShadow = true;
 
     if (type === 'park') {
@@ -438,6 +440,103 @@ export function buildCity(scene, level) {
   // Några ballonger som slitit sig och svävar över staden
   for (let k = 0; k < 6; k++) balloonBunch(x0 + rnd() * W, 18 + rnd() * 30, NORTH + rnd() * D);
 
+  // --- Djur: fåglar i luften, kaniner på gräsmattorna och delfiner i floden ---
+  const birds = [], rabbits = [], dolphins = [];
+  const birdMat = toon(0x2b2733), wingGeo = new THREE.BoxGeometry(1.1, 0.06, 0.5);
+  for (let f = 0; f < 4; f++) {
+    const cx = x0 + rnd() * W, cz = NORTH + rnd() * D, radius = 25 + rnd() * 40, height = 22 + rnd() * 25, speed = (0.25 + rnd() * 0.2) * (f % 2 ? 1 : -1);
+    for (let k = 0; k < 5; k++) {
+      const bird = new THREE.Group();
+      bird.add(box(0.3, 0.22, 0.9, birdMat));
+      const wings = [1, -1].map((sx) => {
+        const pivot = new THREE.Group();
+        const wing = new THREE.Mesh(wingGeo, birdMat);
+        wing.position.x = sx * 0.6;
+        pivot.add(wing);
+        bird.add(pivot);
+        return pivot;
+      });
+      bird.scale.setScalar(1.6);
+      group.add(bird);
+      birds.push({ bird, wings, cx, cz, radius: radius + k * 2.2, height: height + (k % 3) * 1.2, speed, phase: rnd() * 6.28 - k * 0.09 });
+    }
+  }
+  for (const lawn of lawns) {
+    for (let k = 0; k < (lawn.park ? 5 : 3); k++) {
+      const fur = toon(pick([0xf6efdc, 0xb98a5e, 0x8a8599, 0xf6efdc]));
+      const r = new THREE.Group();
+      const body = ink(new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), fur), 0.03);
+      body.scale.set(0.8, 0.8, 1.2);
+      body.position.y = 0.3;
+      const head = ink(new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), fur), 0.025);
+      head.position.set(0, 0.52, 0.38);
+      r.add(body, head, box(0.07, 0.34, 0.05, fur, 0.08, 0.84, 0.36), box(0.07, 0.34, 0.05, fur, -0.08, 0.84, 0.36));
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), toon(0xffffff));
+      tail.position.set(0, 0.32, -0.42);
+      r.add(tail);
+      r.scale.setScalar(1.3);
+      const x = lawn.cx + (rnd() - 0.5) * 30, z = lawn.cz + (rnd() - 0.5) * 30;
+      r.position.set(x, 0.3, z);
+      group.add(r);
+      rabbits.push({ r, lawn, x, z, tx: x, tz: z, pause: rnd() * 3, hop: 0 });
+    }
+  }
+  const dolphinMat = new THREE.MeshPhysicalMaterial({ color: 0x5f8fb5, roughness: 0.25, clearcoat: 1 });
+  for (let k = 0; k < 4; k++) {
+    const d = new THREE.Group();
+    const body = ink(new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), dolphinMat), 0.04);
+    body.scale.set(0.75, 0.8, 2.6);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.7, 8), dolphinMat);
+    nose.rotation.x = Math.PI / 2;
+    nose.position.z = 1.75;
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 4), dolphinMat);
+    fin.position.set(0, 0.6, -0.1);
+    fin.rotation.x = -0.5;
+    const tail = box(1.1, 0.08, 0.45, dolphinMat, 0, 0, -1.7);
+    d.add(body, nose, fin, tail, box(0.5, 0.2, 0.9, toon(0xdfeaf2), 0, -0.35, 0.3));
+    d.scale.setScalar(1.5);
+    group.add(d);
+    dolphins.push({ d, x: x0 + rnd() * W, z: rz0 + 8 + rnd() * (BLOCK - 16), dir: rnd() < 0.5 ? 1 : -1, t: rnd() * 5, period: 3.5 + rnd() * 3 });
+  }
+  const animate = (dt, time) => {
+    for (const b of birds) {
+      const a = time * b.speed + b.phase;
+      b.bird.position.set(b.cx + Math.cos(a) * b.radius, b.height + Math.sin(a * 3) * 1.5, b.cz + Math.sin(a) * b.radius);
+      b.bird.rotation.y = -a + (b.speed > 0 ? 0 : Math.PI);
+      const flap = Math.sin(time * 9 + b.phase * 7) * 0.7;
+      b.wings[0].rotation.z = flap;
+      b.wings[1].rotation.z = -flap;
+    }
+    for (const r of rabbits) {
+      if (r.pause > 0) { r.pause -= dt; continue; }
+      const dx = r.tx - r.x, dz = r.tz - r.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.3) {
+        // Framme: mumsa en stund och välj sedan en ny plats på gräsmattan.
+        r.pause = 0.5 + Math.random() * 3;
+        r.tx = r.lawn.cx + (Math.random() - 0.5) * 30;
+        r.tz = r.lawn.cz + (Math.random() - 0.5) * 30;
+        r.r.position.y = 0.3;
+        continue;
+      }
+      r.x += (dx / dist) * 3 * dt;
+      r.z += (dz / dist) * 3 * dt;
+      r.hop += dt * 9;
+      r.r.position.set(r.x, 0.3 + Math.abs(Math.sin(r.hop)) * 0.55, r.z);
+      r.r.rotation.y = Math.atan2(dx, dz);
+    }
+    for (const o of dolphins) {
+      o.t += dt;
+      const jump = (o.t % o.period) / 1.4; // ett hopp tar 1,4 sekunder, sedan under ytan
+      o.x += o.dir * 7 * dt;
+      if (o.x > x1 + 30) o.x = x0 - 30;
+      if (o.x < x0 - 30) o.x = x1 + 30;
+      const up = jump < 1 ? Math.sin(jump * Math.PI) : 0;
+      o.d.position.set(o.x, -2.6 + up * 4.2, o.z);
+      o.d.rotation.set(jump < 1 ? -Math.cos(jump * Math.PI) * 0.9 : 0, o.dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0, 'YXZ');
+      o.d.visible = jump < 1.05;
+    }
+  };
+
   // --- Hållplatser ---
   const spots = [];
   for (const b of freeBlocks) {
@@ -493,6 +592,7 @@ export function buildCity(scene, level) {
     size: { x0, x1, z0: NORTH, z1: zEnd },
     update(dt, time) {
       waves.offset.x += dt * 0.004;
+      animate(dt, time);
       for (const b of balloons) {
         b.bunch.rotation.z = Math.sin(time * 0.8 + b.phase) * 0.08;
         b.bunch.rotation.x = Math.cos(time * 0.6 + b.phase) * 0.06;

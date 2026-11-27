@@ -35,7 +35,7 @@ function scenery() {
 }
 
 /** Rita kartan. selected = vald bana, unlocked = högsta upplåsta, stars = { bana: antal }. */
-export function drawMap(el, { selected, unlocked, stars }) {
+export function drawMap(el, { selected, unlocked, stars, cloud }) {
   const reached = NODES.slice(0, unlocked);
   const node = (p) => {
     const open = p.n <= unlocked, done = stars[p.n] > 0, sel = p.n === selected;
@@ -78,6 +78,9 @@ export function drawMap(el, { selected, unlocked, stars }) {
     ${NODES.map(node).join('')}
     ${bonus}
     <g transform="translate(800 54) rotate(-1.5)"><rect x="-300" y="-40" width="600" height="80" fill="#f5d90a" stroke="#16111f" stroke-width="7"/><text y="20" text-anchor="middle" font-size="58" fill="#16111f">JANS SPEL · VÄLJ BANA</text></g>
+    <g transform="translate(206 54) rotate(-2)"><rect x="-176" y="-30" width="352" height="60" fill="${cloud ? '#3fbf5f' : '#f6efdc'}" stroke="#16111f" stroke-width="6"/>
+      <text y="-2" text-anchor="middle" font-size="26" fill="#16111f">Y = INSTÄLLNINGAR</text>
+      <text y="22" text-anchor="middle" font-size="19" fill="#16111f">${cloud ? 'FOTON SPARAS I MOLNET' : 'INGEN FAMILJEKOD: FOTON SPARAS INTE'}</text></g>
     <g transform="translate(800 862)"><rect x="-470" y="-34" width="940" height="62" fill="#f6efdc" stroke="#16111f" stroke-width="6"/>
       <text y="10" text-anchor="middle" font-size="36" fill="#16111f">${title}  ${goal}  ·  ${p.stops} HÅLLPLATSER  ·  A = KÖR</text></g>
   </svg>`;

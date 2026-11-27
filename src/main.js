@@ -3,6 +3,8 @@ import { Bus, BUS_TYPES } from './buses.js';
 import { buildWorld, GARAGE } from './world.js';
 import { buildCity, BONUS_AFTER, isBonus, levelName } from './city.js';
 import { drawMap } from './map.js';
+import { openSettings, settingsOpen, updateSettings } from './settings.js';
+import { getCode } from './moln.js';
 import { toon, ink, makeEnvironment } from './style.js';
 import { Person } from './people.js';
 import { Ride } from './ride.js';
@@ -168,7 +170,11 @@ function updatePlayers(dt, inputs, time) {
   const dIn = driver && inputs[driver.index], dP = driver && pressedOf(driver);
   const hIn = host && inputs[host.index], hP = host ? pressedOf(host) : {};
 
-  if (phase === 'map') {
+  if (phase === 'map' && settingsOpen()) {
+    // Inställningarna ligger ovanpå kartan. Tangentbordsspelare skriver direkt i stället.
+    if (inputs[driver.index].source === 'pad') updateSettings(dP);
+  } else if (phase === 'map') {
+    if (dP.photo) openSettings($('settings')); // Y öppnar inställningarna
     // Stadskartan: vänster/höger väljer bland upplåsta banor, A kör.
     if (dP.dir || dP.dirY) {
       const list = selectable();
@@ -255,7 +261,7 @@ function updatePlayers(dt, inputs, time) {
 
   for (const p of players) {
     const pr = p === driver ? dP : p === host ? hP : null;
-    if (pr?.photo) photoBy ??= p.name;
+    if (pr?.photo && phase !== 'map' && phase !== 'title') photoBy ??= p.name;
     const input = inputs[p.index];
     p.prev = { ...input, dir: pr ? pr.dirNow : 0, dirY: pr ? pr.dirYNow : 0 };
   }
@@ -279,8 +285,8 @@ function updateHud(inputs) {
   $('driverBox').hidden = phase === 'map';
   $('hostBox').hidden = phase === 'map' && !!host;
   if (phase === 'map') {
-    const key = `${level}/${unlocked}`;
-    if (mapShown !== key) { mapShown = key; drawMap($('map'), { selected: level, unlocked, stars: store('jans-spel-stjarnor', {}) }); }
+    const key = `${level}/${unlocked}/${getCode() ? 1 : 0}`;
+    if (mapShown !== key) { mapShown = key; drawMap($('map'), { selected: level, unlocked, stars: store('jans-spel-stjarnor', {}), cloud: !!getCode() }); }
     return;
   }
   mapShown = '';
@@ -564,6 +570,7 @@ mapArrow.layers.set(1); // syns bara på kartan
 scene.add(mapArrow);
 
 // Liten karta uppifrån, så att chauffören hittar hållplatserna.
+let mapZoom = 0; // 0 = liten karta i hörnet, 1 = helskärm
 const mapCamera = new THREE.OrthographicCamera(-120, 120, 120, -120, 1, 700);
 mapCamera.up.set(0, 0, -1);
 mapCamera.layers.enable(1);
@@ -655,12 +662,10 @@ async function takePhoto(by) {
   void $('flash').offsetWidth;
   $('flash').classList.add('go');
   const blob = await pending;
-  try {
-    const where = await savePhoto(blob, by);
-    toast(`Klick! ${by} tog ett foto. ${where === 'moln' ? 'Sparat i molnet.' : 'Sparat på den här datorn.'}`);
-  } catch {
-    toast('Fotot kunde inte sparas i den här webbläsaren.');
-  }
+  const where = await savePhoto(blob, by);
+  toast(where === 'moln' ? `Klick! ${by} tog ett foto. Sparat i molnet.`
+    : where === 'ingen-kod' ? 'Fotot sparades inte. Skriv in familjekoden under Inställningar på kartan.'
+      : 'Fotot kunde inte sparas. Kontrollera nätet och familjekoden.');
   setTimeout(() => { photoBusy = false; }, 500);
 }
 
@@ -728,17 +733,32 @@ renderer.setAnimationLoop(() => {
   scene.background = sky;
   renderer.shadowMap.needsUpdate = true; // skuggorna räknas en gång per bild
   if (firstPerson) {
-    // Kartan ritas först, medan bussen syns. I förarvyn göms den egna karossen.
-    const size = Math.round(h * 0.2), margin = Math.round(h * 0.03);
-    mapArrow.position.set(bus.x, 170, bus.z);
-    mapArrow.rotation.set(Math.PI / 2, bus.heading, 0);
-    mapCamera.position.set(bus.x, 320, bus.z);
-    mapCamera.lookAt(bus.x, 0, bus.z);
+    // I förarvyn göms den egna karossen. Kartan ritas ovanpå, med bussen synlig.
     bus.body.visible = false;
     pass(0, lower, w, h - lower, fpCamera);
     bus.body.visible = true;
     cockpit.visible = false;
-    pass(margin, h - margin - Math.round(h * 0.085) - size, size, size, mapCamera);
+    // Håller någon in Select växer kartan upp till helskärm och visar hela staden.
+    const wantBig = players.some((p) => p.joined && inputs[p.index].map) ? 1 : 0;
+    mapZoom += (wantBig - mapZoom) * Math.min(1, dt * 9);
+    const e = mapZoom * mapZoom * (3 - 2 * mapZoom);
+    const mix = (a, b) => a + (b - a) * e;
+    const size = Math.round(h * 0.2), margin = Math.round(h * 0.03);
+    const rw = mix(size, w - margin * 2), rh = mix(size, h - lower - margin * 2);
+    const rx = margin, ry = mix(h - margin - Math.round(h * 0.085) - size, lower + margin);
+    const cs = city.size, cityX = (cs.x0 + cs.x1) / 2, cityZ = (cs.z0 + cs.z1) / 2 - 14;
+    const need = Math.max((cs.z1 - cs.z0 + 70) / 2, (cs.x1 - cs.x0 + 30) / 2 / (rw / rh)); // så att hela staden ryms
+    const half = mix(120, need), mx = mix(bus.x, cityX), mz = mix(bus.z, cityZ);
+    mapCamera.left = (-half * rw) / rh; mapCamera.right = (half * rw) / rh;
+    mapCamera.top = half; mapCamera.bottom = -half;
+    mapCamera.updateProjectionMatrix();
+    mapArrow.position.set(bus.x, 170, bus.z);
+    mapArrow.rotation.set(Math.PI / 2, bus.heading, 0);
+    mapArrow.scale.setScalar(mix(1, half / 110));
+    mapCamera.position.set(mx, 320, mz);
+    mapCamera.lookAt(mx, 0, mz);
+    pass(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh), mapCamera);
+    Object.assign($('mapFrame').style, { left: `${rx}px`, top: `${h - ry - rh}px`, width: `${rw}px`, height: `${rh}px` });
   } else {
     pass(0, lower, w, h - lower, camera);
   }

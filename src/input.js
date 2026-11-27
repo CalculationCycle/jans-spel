@@ -9,8 +9,8 @@
 const DEADZONE = 0.15;
 
 const KEYS = [
-  { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', confirm: 'Space', back: 'KeyQ', photo: 'KeyF', bell: 'KeyR', swap: 'KeyE', blinkL: 'KeyZ', blinkR: 'KeyX', horn: 'KeyH' },
-  { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', confirm: 'Enter', back: 'Backspace', photo: 'KeyP', bell: 'KeyL', swap: 'KeyO', blinkL: 'Comma', blinkR: 'Period', horn: 'KeyK' },
+  { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', confirm: 'Space', back: 'KeyQ', photo: 'KeyF', bell: 'KeyR', swap: 'KeyE', blinkL: 'KeyZ', blinkR: 'KeyX', horn: 'KeyH', map: 'KeyM' },
+  { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', confirm: 'Enter', back: 'Backspace', photo: 'KeyP', bell: 'KeyL', swap: 'KeyO', blinkL: 'Comma', blinkR: 'Period', horn: 'KeyK', map: 'KeyB' },
 ];
 
 const held = new Set();
@@ -51,7 +51,7 @@ export function pollInput() {
   }
 
   return [0, 1].map((s) => {
-    const out = { active: false, source: null, steer: 0, moveY: 0, gas: 0, brake: 0, confirm: false, back: false, photo: false, bell: false, swap: false, blinkL: false, blinkR: false, horn: false };
+    const out = { active: false, source: null, steer: 0, moveY: 0, gas: 0, brake: 0, confirm: false, back: false, photo: false, bell: false, swap: false, blinkL: false, blinkR: false, horn: false, map: false };
 
     const pad = pads.find((p) => p.index === padOfSlot[s]);
     if (pad) {
@@ -77,6 +77,7 @@ export function pollInput() {
       out.photo = b(3);
       out.swap = b(9); // Start (hålls in en stund, se main)
       out.nonStandard = pad.mapping !== 'standard';
+      out.map = b(8) && !b(9); // Back/Select ensam: stor karta
       out.blinkL = b(4);
       out.blinkR = b(5);
     }
@@ -97,6 +98,7 @@ export function pollInput() {
       out.swap ||= on('swap');
       out.back ||= on('back');
       out.horn ||= on('horn');
+      out.map ||= on('map');
       out.blinkL ||= on('blinkL');
       out.blinkR ||= on('blinkR');
       out.photo ||= on('photo');
