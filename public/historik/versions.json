@@ -207,13 +207,24 @@
   {
     "version": 19,
     "date": "27 november 2026",
-    "time": "21:25",
+    "time": "21:22",
     "title": "Inställningar och djur",
     "text": "På kartan finns nu Inställningar (Y på handkontrollen), där familjekoden skrivs in med ett tangentbord på skärmen. Spelet kontrollerar direkt att koden stämmer. Foton skickas sedan raka vägen till molnet, och inget sparas längre på datorn. Staden har också fått djur: fågelflockar som kretsar över hustaken, kaniner som skuttar runt på gräsmattorna och delfiner som hoppar i floden. Och håller man in Select växer den lilla kartan upp till helskärm och visar hela staden, tills man släpper knappen.",
     "images": [
       "v19-1.png",
       "v19-2.png",
       "v19-3.png"
+    ],
+    "sha": "f51d660c803139a275dfa9be1beb38c019a42448"
+  },
+  {
+    "version": 20,
+    "date": "27 november 2026",
+    "time": "21:30",
+    "title": "Rätt skylt i rätt ruta",
+    "text": "Skyltar som gäller chauffören, till exempel Ryckigt!, visas nu i chaufförens ruta och inte nere hos bussvärden. Bussvärdens egna skyltar visas i den nedre rutan. Den stora kartan är också lite genomskinlig, så att man ser vägen bakom. Två djur fick också lära sig veta hut: en delfin hoppade rakt upp genom en bro och skrämde en testförare, och kaninerna skuttade tvärs igenom husen. Nu hoppar delfinerna bara i öppet vatten och kaninerna håller sig på gräset.",
+    "images": [
+      "v20-1.png"
     ]
   }
 ]

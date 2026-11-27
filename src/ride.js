@@ -310,7 +310,7 @@ export class Ride {
       this.clearFor = clear ? this.clearFor + dt : 0;
       this.message = clear ? (two ? 'Bussvärden ger klartecken …' : '') : 'Passagerare kliver på och av';
       const ring = two ? hostPressed.bell : this.clearFor > 0.9;
-      if (two && hostPressed.bell && !clear) this.events.push({ type: 'toast', text: 'Vänta, folk kliver fortfarande på och av!' });
+      if (two && hostPressed.bell && !clear) this.events.push({ type: 'toast', text: 'Vänta, folk kliver fortfarande på och av!', to: 'host' });
       if (ring && clear) {
         this.doorsOpen = false;
         this.lastStop = this.stop;
@@ -323,7 +323,7 @@ export class Ride {
             p.dest = world.stops[(world.stops.indexOf(this.stop) + 1) % world.stops.length];
             p.person.tag(p.dest);
             if (p.state === 'seated') p.person.say(null);
-            this.events.push({ type: 'toast', text: 'Någon missade sin hållplats och blev sur!' });
+            this.events.push({ type: 'toast', text: 'Någon missade sin hållplats och blev sur!', to: 'host' });
           }
         }
         this.stop = null;
@@ -363,7 +363,7 @@ export class Ride {
       } else if (p.state === 'leave') {
         if (this.step(p, dt)) {
           const escaped = p.sneak && !p.ticket;
-          if (escaped) this.events.push({ type: 'toast', text: 'En fuskåkare kom undan!' });
+          if (escaped) this.events.push({ type: 'toast', text: 'En fuskåkare kom undan!', to: 'host' });
           const happy = p.mood >= 60 && !escaped;
           if (happy) this.happy++; else this.unhappy++;
           this.events.push({ type: 'alight', stop: this.stop ?? this.lastStop, look: p.person.look, happy });
@@ -470,7 +470,7 @@ export class Ride {
     else if (!p.ticket && p.sneak) {
       // Skäll: påstigning sker fram! Hen får betala, och blir lite stött.
       p.ticket = true; p.person.say(null); this.cheer(p, -10);
-      this.events.push({ type: 'toast', text: 'Påkommen! Påstigning sker fram.' });
+      this.events.push({ type: 'toast', text: 'Påkommen! Påstigning sker fram.', to: 'host' });
     }
     else if (!p.ticket) { p.ticket = true; p.person.say(null); if (p.waited < 12) this.cheer(p, 10); }
     else if (p.want) { p.want = false; p.wantTimer = 14 + Math.random() * 10; p.person.say(null); this.cheer(p, p.kind.reward); }

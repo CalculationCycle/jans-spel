@@ -111,6 +111,9 @@
       @keyframes flash { from { opacity: 0.9; } to { opacity: 0; } }
       #toast { left: 50%; bottom: 20vh; transform: translate(-50%, 2vh); opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; pointer-events: none; }
       #toast.show { opacity: 1; transform: translate(-50%, 0); }
+      /* Med delad skärm: chaufförens skyltar i övre rutan, bussvärdens i den nedre. */
+      body.split #toast.driver { bottom: auto; top: 15vh; }
+      body.split #toast.host { bottom: 5vh; }
     </style>
   </head>
   <body>

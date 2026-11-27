@@ -478,7 +478,7 @@ export function buildCity(scene, level) {
       const x = lawn.cx + (rnd() - 0.5) * 30, z = lawn.cz + (rnd() - 0.5) * 30;
       r.position.set(x, 0.3, z);
       group.add(r);
-      rabbits.push({ r, lawn, x, z, tx: x, tz: z, pause: rnd() * 3, hop: 0 });
+      rabbits.push({ r, lawn, x: lawn.cx, z: lawn.cz + (lawn.park ? 9 : 0), path: [], pause: rnd() * 3, hop: 0 });
     }
   }
   const dolphinMat = new THREE.MeshPhysicalMaterial({ color: 0x5f8fb5, roughness: 0.25, clearcoat: 1 });
@@ -509,13 +509,30 @@ export function buildCity(scene, level) {
     }
     for (const r of rabbits) {
       if (r.pause > 0) { r.pause -= dt; continue; }
-      const dx = r.tx - r.x, dz = r.tz - r.z, dist = Math.hypot(dx, dz);
+      if (!r.path.length) {
+        const { cx, cz, park } = r.lawn;
+        if (park) {
+          // Parken: var som helst på gräset, men inte tvärs igenom statyn i mitten.
+          for (let tries = 0; tries < 8; tries++) {
+            const tx = cx + (Math.random() - 0.5) * 30, tz = cz + (Math.random() - 0.5) * 30;
+            const dx = tx - r.x, dz = tz - r.z, len2 = dx * dx + dz * dz || 1;
+            const t = Math.max(0, Math.min(1, ((cx - r.x) * dx + (cz - r.z) * dz) / len2));
+            if (Math.hypot(r.x + dx * t - cx, r.z + dz * t - cz) > 5) { r.path = [[tx, tz]]; break; }
+          }
+        } else {
+          // Villakvarter: gräsgångarna bildar ett kors mellan de fyra husen. Byt arm via mitten.
+          const alongX = Math.random() < 0.5;
+          const target = alongX ? [cx + (Math.random() - 0.5) * 32, cz + (Math.random() - 0.5) * 5] : [cx + (Math.random() - 0.5) * 5, cz + (Math.random() - 0.5) * 30];
+          const onX = Math.abs(r.z - cz) < 3, onZ = Math.abs(r.x - cx) < 3;
+          r.path = (alongX && onX) || (!alongX && onZ) ? [target] : [[cx + (Math.random() - 0.5) * 3, cz + (Math.random() - 0.5) * 3], target];
+        }
+        if (!r.path.length) { r.pause = 1; continue; }
+      }
+      const [tx, tz] = r.path[0];
+      const dx = tx - r.x, dz = tz - r.z, dist = Math.hypot(dx, dz);
       if (dist < 0.3) {
-        // Framme: mumsa en stund och välj sedan en ny plats på gräsmattan.
-        r.pause = 0.5 + Math.random() * 3;
-        r.tx = r.lawn.cx + (Math.random() - 0.5) * 30;
-        r.tz = r.lawn.cz + (Math.random() - 0.5) * 30;
-        r.r.position.y = 0.3;
+        r.path.shift();
+        if (!r.path.length) { r.pause = 0.5 + Math.random() * 3; r.r.position.y = 0.3; } // framme: mumsa en stund
         continue;
       }
       r.x += (dx / dist) * 3 * dt;
@@ -525,15 +542,24 @@ export function buildCity(scene, level) {
       r.r.rotation.y = Math.atan2(dx, dz);
     }
     for (const o of dolphins) {
-      o.t += dt;
-      const jump = (o.t % o.period) / 1.4; // ett hopp tar 1,4 sekunder, sedan under ytan
       o.x += o.dir * 7 * dt;
       if (o.x > x1 + 30) o.x = x0 - 30;
       if (o.x < x0 - 30) o.x = x1 + 30;
-      const up = jump < 1 ? Math.sin(jump * Math.PI) : 0;
-      o.d.position.set(o.x, -2.6 + up * 4.2, o.z);
-      o.d.rotation.set(jump < 1 ? -Math.cos(jump * Math.PI) * 0.9 : 0, o.dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0, 'YXZ');
-      o.d.visible = jump < 1.05;
+      if (o.jump === undefined) { o.jump = -1; o.rest = o.t; }
+      if (o.jump < 0) {
+        // Under ytan. Hoppa bara om hela hoppet hamnar i öppet vatten, långt från broar och gator.
+        o.rest -= dt;
+        const from = Math.min(o.x, o.x + o.dir * 12) - 7, to = Math.max(o.x, o.x + o.dir * 12) + 7;
+        const clear = ![...Array(P.cols + 1).keys()].some((j) => to > roadX(j) && from < roadX(j) + ROAD);
+        if (o.rest <= 0 && clear) o.jump = 0;
+        o.d.visible = false;
+        continue;
+      }
+      o.jump += dt / 1.4; // ett hopp tar 1,4 sekunder
+      if (o.jump >= 1) { o.jump = -1; o.rest = 1.5 + Math.random() * 4; o.d.visible = false; continue; }
+      o.d.visible = true;
+      o.d.position.set(o.x, -2.6 + Math.sin(o.jump * Math.PI) * 4.2, o.z);
+      o.d.rotation.set(-Math.cos(o.jump * Math.PI) * 0.9, o.dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0, 'YXZ');
     }
   };
 

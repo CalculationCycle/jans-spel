@@ -336,7 +336,9 @@ function updateHud(inputs) {
 }
 
 let toastTimer;
-function toast(text) {
+/** Visa en kort skylt. where = 'driver' (chaufförens ruta) eller 'host' (bussvärdens). */
+function toast(text, where = 'driver') {
+  $('toast').className = `caption show ${where}`;
   $('toast').textContent = text;
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
@@ -422,7 +424,7 @@ function handleRideEvents(time) {
   for (const e of ride.events.splice(0)) {
     if (e.type === 'pow') { pow(bus.x, bus.z, time, e.text); if (e.text === 'PLING!') sounds.bell(); else sounds.doors(); }
     else if (e.type === 'ok') sounds.ok();
-    else if (e.type === 'toast') toast(e.text);
+    else if (e.type === 'toast') toast(e.text, e.to);
     else if (e.type === 'depart') toast('Klart för avgång!');
     else if (e.type === 'alight' && e.stop) {
       const person = new Person(e.look);
@@ -571,6 +573,22 @@ scene.add(mapArrow);
 
 // Liten karta uppifrån, så att chauffören hittar hållplatserna.
 let mapZoom = 0; // 0 = liten karta i hörnet, 1 = helskärm
+// Kartan ritas till en egen yta, så att den kan läggas halvgenomskinlig över förarvyn.
+const mapTarget = new THREE.WebGLRenderTarget(2, 2, { samples: 4 });
+const mapQuad = new THREE.ShaderMaterial({
+  uniforms: { tex: { value: mapTarget.texture }, alpha: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tex; uniform float alpha; varying vec2 vUv;
+    void main() {
+      gl_FragColor = vec4(texture2D(tex, vUv).rgb, alpha);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+  transparent: true, depthTest: false, depthWrite: false,
+});
+const mapScene = new THREE.Scene();
+mapScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mapQuad));
 const mapCamera = new THREE.OrthographicCamera(-120, 120, 120, -120, 1, 700);
 mapCamera.up.set(0, 0, -1);
 mapCamera.layers.enable(1);
@@ -757,7 +775,17 @@ renderer.setAnimationLoop(() => {
     mapArrow.scale.setScalar(mix(1, half / 110));
     mapCamera.position.set(mx, 320, mz);
     mapCamera.lookAt(mx, 0, mz);
-    pass(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh), mapCamera);
+    const ratio = renderer.getPixelRatio();
+    mapTarget.setSize(Math.round(rw * ratio), Math.round(rh * ratio));
+    renderer.setRenderTarget(mapTarget);
+    renderer.render(scene, mapCamera);
+    renderer.setRenderTarget(null);
+    mapQuad.uniforms.alpha.value = 1 - 0.22 * e; // lite genomskinlig när den är stor
+    renderer.setViewport(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh));
+    renderer.setScissor(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh));
+    renderer.autoClear = false; // rita ovanpå förarvyn i stället för att sudda den
+    renderer.render(mapScene, postCamera);
+    renderer.autoClear = true;
     Object.assign($('mapFrame').style, { left: `${rx}px`, top: `${h - ry - rh}px`, width: `${rw}px`, height: `${rh}px` });
   } else {
     pass(0, lower, w, h - lower, camera);
