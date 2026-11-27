@@ -333,7 +333,10 @@ function driverCaption(id, crew, inputs) {
   const status = ride.doorsOpen ? `<b class="warn">Dörrarna öppna.</b> ${ride.message}`
     : nearStop && nearStop !== ride.lastStop ? `<b class="warn">${nearStop.name}: stanna här!</b>`
       : `Av: ${off} · Väntar: ${city.stops.map((st) => `${st.name} ${st.waiting.length}`).join(', ')}`;
-  const keys = pad ? 'RT/A gas · LT broms/back · LB/RB blinkers · X tuta · Y foto' : 'Gas/broms/styr · Z/X eller ,/. blinkers · H/K tuta';
+  // Spelare 1 kan gå tillbaka till garaget (och därifrån till kartan) när bussen står still.
+  const canLeave = crew === A && Math.abs(bus.speed) < 0.3 && !ride.doorsOpen;
+  const keys = canLeave ? (pad ? '<b class="warn">B = garaget och kartan</b> · RT/A gas · LB/RB blinkers · X tuta · Y foto' : '<b class="warn">Q/Backsteg = garaget och kartan</b> · Gas/broms/styr')
+    : pad ? 'RT/A gas · LT broms/back · LB/RB blinkers · X tuta · Y foto' : 'Gas/broms/styr · Z/X eller ,/. blinkers · H/K tuta';
   setHtml(id, `${who(player, 'chaufför')}<h2 class="comic"><span class="big">${Math.round(Math.abs(bus.speed) * 3.6)} km/h</span>${t.name}</h2>`
     + `<small>${status}</small><small>${keys}${host ? (pad ? ' · håll Start = byt roll' : ' · håll E/O = byt roll') : ''}</small>`);
 }

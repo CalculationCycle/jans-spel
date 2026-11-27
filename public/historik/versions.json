@@ -240,12 +240,21 @@
   {
     "version": 22,
     "date": "27 november 2026",
-    "time": "21:55",
+    "time": "21:40",
     "title": "Två chaufförer",
     "text": "Ett nytt spelläge: båda kör var sin buss, med skärmen delad på mitten. Spelare 1 har övre halvan och spelare 2 den nedre. På kartan väljer man läge med X: en spelare, chaufför och bussvärd, eller två chaufförer. De nöjda resenärerna räknas ihop mot samma mål. Chaufförer utan bussvärd får en lista till vänster som visar hur många som är ombord, vart de ska och hur de mår.",
     "images": [
       "v22-1.png",
       "v22-2.png"
-    ]
+    ],
+    "sha": "95951aea08cc293b42cfbd90a5c2cab7e498b0a9"
+  },
+  {
+    "version": 23,
+    "date": "27 november 2026",
+    "time": "21:50",
+    "title": "Vägen till kartan",
+    "text": "När bussen står still visar chaufförens ruta nu hur man tar sig tillbaka: B till garaget, och B en gång till för kartan. Tipset hade fallit bort i förra versionen.",
+    "images": []
   }
 ]
