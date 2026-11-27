@@ -22,12 +22,14 @@
       }
       .slot small { display: block; font-weight: 400; font-size: 2.1vh; margin-top: 0.4vh; }
       .slot.joined { background: var(--c); color: #fff; transform: scale(1.06); }
+      #version { position: fixed; top: 1.5vh; right: 2vh; font-size: 2vh; opacity: 0.6; }
       #slot0 { left: 4vh; --c: #3f8be0; }
       #slot1 { right: 4vh; --c: #e2504c; }
     </style>
   </head>
   <body>
     <h1>Jans spel</h1>
+    <div id="version">version 2</div>
     <div class="slot" id="slot0"></div>
     <div class="slot" id="slot1"></div>
     <script type="module" src="/src/main.js"></script>
