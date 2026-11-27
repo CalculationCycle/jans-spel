@@ -286,9 +286,18 @@
   {
     "version": 26,
     "date": "27 november 2026",
-    "time": "22:20",
+    "time": "22:16",
     "title": "Lastbilstuta",
     "text": "Tutan ska låta som på en lastbil. Nu är det ett lufthorn: två djupa trumpeter nära varandra i ton, med en stöt i början där tonen glider upp.",
+    "images": [],
+    "sha": "202a8037b560f2ea35ca138769c698f83c2d82dd"
+  },
+  {
+    "version": 27,
+    "date": "27 november 2026",
+    "time": "22:25",
+    "title": "Elefanttuta",
+    "text": "Tutan har nu gått från blopp via tvåtonshorn och lastbilslufthorn till det den uppenbarligen alltid skulle vara: en elefant som trumpetar.",
     "images": []
   }
 ]
