@@ -1,0 +1,122 @@
+// Ljud, allt framställt direkt i webbläsaren (inga ljudfiler).
+// Webbläsaren släpper inte fram ljud förrän någon har tryckt på en tangent eller klickat.
+let ctx = null;
+let master = null;
+let engine = null;
+
+export function unlockAudio() {
+  try {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = 0.7;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+  } catch { /* ljud saknas i den här webbläsaren */ }
+}
+export const audioReady = () => ctx?.state === 'running';
+for (const type of ['keydown', 'pointerdown', 'touchstart']) addEventListener(type, unlockAudio, { passive: true });
+
+function tone(freq, dur, { type = 'sine', vol = 0.2, to = freq, delay = 0, cutoff = 0 } = {}) {
+  if (!audioReady()) return;
+  const t = ctx.currentTime + delay;
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let out = gain;
+  if (cutoff) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = cutoff;
+    gain.connect(f);
+    out = f;
+  }
+  osc.connect(gain);
+  out.connect(master);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
+}
+
+function noise(dur, { vol = 0.2, type = 'highpass', freq = 2000, delay = 0 } = {}) {
+  if (!audioReady()) return;
+  const t = ctx.currentTime + delay;
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(), gain = ctx.createGain(), f = ctx.createBiquadFilter();
+  src.buffer = buffer;
+  f.type = type;
+  f.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(gain); gain.connect(master);
+  src.start(t);
+}
+
+/** Motorljud: tonhöjden följer farten, styrkan följer gasen. */
+export function setEngine(speedFraction, throttle, running) {
+  if (!audioReady()) return;
+  if (!engine) {
+    const a = ctx.createOscillator(), b = ctx.createOscillator(), gain = ctx.createGain(), filter = ctx.createBiquadFilter();
+    a.type = 'sawtooth';
+    b.type = 'square';
+    filter.type = 'lowpass';
+    gain.gain.value = 0;
+    a.connect(filter); b.connect(filter); filter.connect(gain); gain.connect(master);
+    a.start(); b.start();
+    engine = { a, b, gain, filter };
+  }
+  const t = ctx.currentTime;
+  // Lite som växlar: varvet stiger, faller tillbaka och stiger igen.
+  const gear = (speedFraction * 3.2) % 1;
+  const rpm = 48 + speedFraction * 40 + gear * 45 + throttle * 10;
+  engine.a.frequency.setTargetAtTime(rpm, t, 0.08);
+  engine.b.frequency.setTargetAtTime(rpm / 2, t, 0.08);
+  engine.filter.frequency.setTargetAtTime(260 + speedFraction * 900 + throttle * 500, t, 0.1);
+  engine.gain.gain.setTargetAtTime(running ? 0.05 + throttle * 0.07 + speedFraction * 0.04 : 0, t, 0.15);
+}
+
+const voices = () => (window.speechSynthesis ? speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('sv')) : []);
+const THANKS = ['Tack!', 'Tack så mycket!', 'Tack för skjutsen!', 'Hej då!', 'Tack, tack!'];
+
+export const sounds = {
+  blink(on) { tone(on ? 1900 : 1400, 0.035, { type: 'square', vol: 0.12 }); },
+  doors() { noise(0.55, { vol: 0.16, freq: 3000 }); },
+  bell() { tone(1568, 0.5, { vol: 0.22 }); tone(2093, 0.7, { vol: 0.18, delay: 0.12 }); },
+  honk() { tone(440, 0.32, { type: 'square', vol: 0.1, cutoff: 1800 }); tone(554, 0.32, { type: 'square', vol: 0.1, cutoff: 1800 }); },
+  crash() { noise(0.35, { vol: 0.4, type: 'lowpass', freq: 500 }); tone(90, 0.3, { type: 'sine', vol: 0.4, to: 40 }); },
+  ok() { tone(880, 0.09, { vol: 0.12 }); tone(1320, 0.12, { vol: 0.12, delay: 0.08 }); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.22, delay: i * 0.13 })); },
+  meow() { tone(650, 0.18, { type: 'triangle', vol: 0.2, to: 1100 }); tone(1100, 0.3, { type: 'triangle', vol: 0.2, to: 520, delay: 0.17 }); },
+  /** Nöjd passagerare: säger tack (med svensk röst om datorn har en), annars en glad trudelutt. */
+  thanks() {
+    const v = voices();
+    if (v.length && !speechSynthesis.pending) {
+      const u = new SpeechSynthesisUtterance(THANKS[Math.floor(Math.random() * THANKS.length)]);
+      u.voice = v[Math.floor(Math.random() * v.length)];
+      u.lang = 'sv-SE';
+      u.pitch = 0.7 + Math.random() * 1.1;
+      u.rate = 1.15;
+      u.volume = 0.9;
+      speechSynthesis.speak(u);
+    } else {
+      tone(660, 0.12, { type: 'triangle', vol: 0.2 });
+      tone(990, 0.2, { type: 'triangle', vol: 0.2, delay: 0.11 });
+    }
+  },
+  /** Missnöjd passagerare: muttrar något obegripligt. */
+  mutter() {
+    const base = 95 + Math.random() * 50;
+    let at = 0;
+    for (let i = 0; i < 6; i++) {
+      const dur = 0.07 + Math.random() * 0.1;
+      tone(base * (0.8 + Math.random() * 0.5), dur, { type: 'sawtooth', vol: 0.22, to: base * (0.7 + Math.random() * 0.4), delay: at, cutoff: 520 });
+      at += dur + 0.02;
+    }
+  },
+};

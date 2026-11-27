@@ -102,10 +102,11 @@ function wheelPair(parent, z, width, r, steer = false) {
 }
 
 function lights(parent, zFront, zRear, width, yFront = 0.75, yRear = 1.0) {
+  const mirrorY = yRear < 0.9 ? 1.2 : 2.1; // låga bilar har låga speglar
   for (const sx of [1, -1]) {
     parent.add(box(0.5, 0.24, 0.1, new THREE.MeshStandardMaterial({ color: 0xfff2a8, emissive: 0xfff2a8, emissiveIntensity: 0.6, roughness: 0.2 }), sx * (width / 2 - 0.45), yFront, zFront));
     parent.add(box(0.26, 0.6, 0.1, toon(0xe0322b), sx * (width / 2 - 0.3), yRear, zRear));
-    parent.add(ink(box(0.12, 0.34, 0.2, toon(DARK), sx * (width / 2 + 0.2), 2.1, zFront - 0.6), 0.04)); // backspegel
+    parent.add(ink(box(0.12, 0.34, 0.2, toon(DARK), sx * (width / 2 + 0.2), mirrorY, zFront - (mirrorY < 2 ? 2.4 : 0.6)), 0.04)); // backspegel
   }
 }
 
@@ -123,7 +124,7 @@ function buildMinibuss(body) {
   side(g, W, 0.55, 5.3, 1.45, 2.3, GLASS);
   side(g, W, 5.48, 6.15, 1.5, 2.2, GLASS);
   side(g, W, 3.42, 3.5, 0.82, 2.55, INK); // skjutdörrens skarv
-  face(g, 6.03, 1.62, 2.66, W - 0.2, glass, -0.72);
+  face(g, 6.1, 1.64, 2.64, W - 0.25, glass, -0.72);
   face(g, 0, 1.5, 2.3, W - 0.5, glass);
   face(g, 7.4, 0.45, 0.95, W - 0.9, toon(DARK));
   lights(g, 7.36, 0, W, 1.1, 1.2);
@@ -299,7 +300,7 @@ function buildNarbuss(body) {
     p.rotation.y = (sx * Math.PI) / 2;
     g.add(p);
   }
-  face(g, 6.36, 1.68, 2.62, W - 0.2, glass, -0.55);
+  face(g, 6.5, 1.7, 2.6, W - 0.25, glass, -0.52);
   face(g, 6.02, 2.5, 2.82, W - 0.6, signMat('ANROP'), -0.1);
   face(g, 0, 1.5, 2.5, W - 0.5, glass);
   face(g, 0, 0.75, 1.25, W - 0.9, toon(0xf3e9a6)); // ljus skylt bak
@@ -307,6 +308,31 @@ function buildNarbuss(body) {
   lights(g, 7.61, 0, W, 1.1, 1.5);
   const front = wheelPair(body, 4.3, W, 0.4, true);
   wheelPair(body, 0, W, 0.4);
+  return { front };
+}
+
+function buildLimo(body) {
+  const W = 2.0, off = 1.7;
+  const PINK = 0xff4fa3;
+  const g = new THREE.Group();
+  g.position.z = -off;
+  body.add(g);
+  shell(g, [[0, 0.35], [0, 1.0, 0.2], [1.2, 1.55, 0.25], [7.0, 1.55, 0.3], [7.9, 1.02, 0.2], [9.6, 0.92, 0.25], [9.65, 0.35]], W, PINK);
+  side(g, W, 1.5, 6.9, 1.02, 1.42, GLASS);
+  side(g, W, 0.02, 9.6, 0.35, 0.5, 0x16111f);
+  side(g, W, 0.3, 9.3, 0.82, 0.9, 0xf5d90a); // guldlist
+  face(g, 7.42, 1.0, 1.5, W - 0.25, glass, -1.05);
+  face(g, 0.58, 1.0, 1.5, W - 0.3, glass, 1.0);
+  // Kattöron på taket och en antenn med stjärna
+  for (const sx of [1, -1]) {
+    const ear = ink(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 4), lacquer(PINK)), 0.03);
+    ear.position.set(sx * 0.6, 1.75, 6.4);
+    g.add(ear);
+  }
+  g.add(box(0.05, 0.9, 0.05, toon(0xc9c6d2), 0.7, 2.0, 2.0), ink(box(0.22, 0.22, 0.06, toon(0xf5d90a), 0.7, 2.5, 2.0), 0.02));
+  lights(g, 9.62, 0, W, 0.75, 0.8);
+  const front = wheelPair(body, 6.1, W, 0.36, true);
+  wheelPair(body, 0, W, 0.36);
   return { front };
 }
 
@@ -341,6 +367,12 @@ export const BUS_TYPES = [
     interior: { len: 16.5, per: 2, doors: [15.4, 10.4, 4.4], joint: 7.4 }, color: 0xf2c21a, name: 'Ledbuss', blurb: '18 meter · svårast, särskilt att backa', build: buildLedbuss,
     wheelbase: 6.4, rear: 1.6, frontEnd: 8.9, width: 2.55, maxSpeed: 21.5, accel: 5.2, maxSteer: 0.72, lean: 1,
     hitch: 2.2, trailerAxle: 4.3, trailerLen: 7.3,
+  },
+  {
+    id: 'limo', name: 'Limousin', blurb: 'Bonus! Skjutsa Cool Cats', build: buildLimo, bonus: true,
+    eye: [0.42, 1.22, 5.2],
+    interior: { len: 6.4, per: 1, doors: [4.9] }, color: 0xff4fa3,
+    wheelbase: 6.1, rear: 1.7, frontEnd: 7.95, width: 2.0, maxSpeed: 34, accel: 12, maxSteer: 0.6, lean: 0.6,
   },
 ];
 

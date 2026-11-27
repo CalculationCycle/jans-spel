@@ -163,12 +163,24 @@
   {
     "version": 15,
     "date": "27 november 2026",
-    "time": "20:45",
+    "time": "20:36",
     "title": "Trafik",
     "text": "Staden fick liv: bilar, bussar och långa limousiner (svarta, vita och rosa) kör runt på gatorna. De håller till höger, svänger i korsningarna, stannar om något står i vägen och tutar på bussen om den blockerar. Krockar man blir passagerarna sura. Ju högre bana, desto mer trafik. Tidsgränsen på banorna togs bort: nu gäller bara att få tillräckligt många nöjda resenärer. Och sätena i bussen fick ny form, eftersom de gamla stack in i väggen och flimrade.",
     "images": [
       "v15-1.png",
       "v15-2.png"
+    ],
+    "sha": "dda2b129b7bb7a16c638e0c381e62e3ecae7039c"
+  },
+  {
+    "version": 16,
+    "date": "27 november 2026",
+    "time": "20:55",
+    "title": "Limousinen och Cool Cats",
+    "text": "Efter bana 9, 19 och 29 dyker en hemlig bonusbana upp på kartan. Då får man köra en rosa limousin med kattöron på taket och skjutsa Cool Cats: katter med solglasögon och guldkedja som jamar MJAU när de vill ha service. Limousinen är snabbast av alla fordon. #CoolCat Samtidigt kom ljudet: motorn brummar och växlar med farten, blinkersen tickar, dörrarna pyser, klockan plingar, trafiken tutar, nöjda resenärer säger tack och missnöjda muttrar något obegripligt. Närbussen fick tillbaka sin vindruta, utsikten genom bussens fönster i bussvärdens ruta visar nu den riktiga staden, och spelet minns vilken handkontroll som är vem. Trafiken kör också som riktig trafik nu: varje fordon har ett mål i staden, tar kortaste vägen dit i höger körfält och svänger i mjuka bågar genom korsningarna.",
+    "images": [
+      "v16-1.png",
+      "v16-2.png"
     ]
   }
 ]

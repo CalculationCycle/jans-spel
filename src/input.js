@@ -22,6 +22,10 @@ addEventListener('keyup', (e) => held.delete(e.code));
 addEventListener('blur', () => held.clear());
 
 const padOfSlot = [null, null];
+// Kom ihåg mellan omladdningar vilken handkontroll som hör till vilken spelare.
+const SAVED = 'jans-spel-kontroller';
+let remembered = [null, null];
+try { remembered = JSON.parse(localStorage.getItem(SAVED)) ?? remembered; } catch { /* inget sparat */ }
 const keysJoined = [false, false];
 
 function livePads() {
@@ -36,8 +40,14 @@ export function pollInput() {
   }
   for (const pad of pads) {
     if (padOfSlot.includes(pad.index) || !pad.buttons.some((b) => b.pressed)) continue;
-    const free = padOfSlot.indexOf(null);
-    if (free !== -1) padOfSlot[free] = pad.index;
+    // Samma kontroll hamnar på samma plats som förra gången, om den platsen är ledig.
+    const before = remembered.indexOf(pad.index);
+    const free = before !== -1 && padOfSlot[before] === null ? before : padOfSlot.indexOf(null);
+    if (free === -1) continue;
+    padOfSlot[free] = pad.index;
+    remembered = remembered.map((i) => (i === pad.index ? null : i));
+    remembered[free] = pad.index;
+    try { localStorage.setItem(SAVED, JSON.stringify(remembered)); } catch { /* privat läge */ }
   }
 
   return [0, 1].map((s) => {
@@ -96,6 +106,11 @@ export function pollInput() {
 }
 
 /** Sant när Back + Start hålls in på någon handkontroll (laddar om sidan). */
+/** Sant om någon knapp på någon handkontroll är nedtryckt (används för att väcka ljudet). */
+export function anyPadButton() {
+  return livePads().some((p) => p.buttons.some((b) => b.pressed));
+}
+
 export function reloadHeld() {
   return livePads().some((p) => p.buttons[8]?.pressed && p.buttons[9]?.pressed);
 }

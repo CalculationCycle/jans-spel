@@ -20,12 +20,13 @@ export const KINDS = [
   { id: 'pendlare', name: 'Pendlare', start: 70, weight: 3, scale: 1, restless: 0.012, sleepRate: 0.004, wobble: 1, impatient: true },
   { id: 'barn', name: 'Skolbarn', start: 80, weight: 2, scale: 0.72, restless: 0.09, sleepRate: 0, wobble: 1 },
   { id: 'somn', name: 'Sömntuta', start: 75, weight: 2, scale: 1, restless: 0, sleepRate: 0.3, wobble: 1 },
+  { id: 'coolcat', name: 'Cool Cat', start: 80, weight: 1, scale: 0.95, restless: 0.03, sleepRate: 0, wobble: 1, needy: true, call: 'MJAU', reward: 15, vip: true, bonus: true },
   { id: 'turist', name: 'Turist', start: 70, weight: 2, scale: 1, restless: 0.02, sleepRate: 0.004, wobble: 1, needy: true, call: 'VAR?', reward: 10 },
 ];
 
 /** Slumpa en passagerare med utseende som hör till typen. */
 export function randomPassenger(allowed = null) {
-  const pool = allowed ? KINDS.filter((k) => allowed.includes(k.id)) : KINDS;
+  const pool = allowed ? KINDS.filter((k) => allowed.includes(k.id)) : KINDS.filter((k) => !k.bonus);
   let r = Math.random() * pool.reduce((sum, k) => sum + k.weight, 0);
   const kind = pool.find((k) => (r -= k.weight) < 0) ?? pool[0];
   const look = { kind, skin: pick(SKINS), hair: pick(HAIRS), shirt: pick(SHIRTS) };
@@ -35,6 +36,7 @@ export function randomPassenger(allowed = null) {
   if (kind.id === 'barn') Object.assign(look, { shirt: pick([0xff5a3c, 0xf5d90a, 0x3fd06a]) });
   if (kind.id === 'somn') Object.assign(look, { shirt: 0x7fa8d9 });
   if (kind.id === 'turist') Object.assign(look, { shirt: pick([0xff7a3c, 0x2fd0c0]) });
+  if (kind.id === 'coolcat') Object.assign(look, { skin: pick([0xf08a2e, 0x8a8599, 0x2b2733, 0xf6efdc]), shirt: pick([0xf5c400, 0xff4fa3, 0x8e4fd0, 0x16a892]) });
   return look;
 }
 
@@ -76,7 +78,7 @@ const bubbleCache = new Map();
 const BUBBLES = {
   '?': ['#f5d90a', '#16111f'], '!': ['#ff5a3c', '#ffffff'], Zzz: ['#8fd0ff', '#16111f'],
   VAKNA: ['#ff5a3c', '#ffffff'], AJ: ['#ff5a3c', '#ffffff'], OK: ['#3fae5a', '#ffffff'],
-  'HALLÅ': ['#6b3fa0', '#ffffff'], 'VAR?': ['#ffffff', '#16111f'], HEHE: ['#16111f', '#f5d90a'],
+  MJAU: ['#ff4fa3', '#ffffff'], 'HALLÅ': ['#6b3fa0', '#ffffff'], 'VAR?': ['#ffffff', '#16111f'], HEHE: ['#16111f', '#f5d90a'],
 };
 function bubbleMaterial(text) {
   if (!bubbleCache.has(text)) {
@@ -182,6 +184,16 @@ export class Person {
       brim.position.y = 1.42;
       add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.12, 12), toon(0xf2d27a))).position.y = 1.48;
       add(ink(box(0.1, 0.12, 0.16, toon(0x16111f), 0.22, 0.86, 0), 0.02)); // kamera
+      hair.visible = false;
+    }
+    if (kind === 'coolcat') {
+      for (const z of [0.1, -0.1]) {
+        const ear = add(ink(new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 4), toon(look.skin)), 0.02));
+        ear.position.set(0, 1.5, z);
+      }
+      add(box(0.06, 0.07, 0.3, toon(0x0b0a0f), 0.16, 1.33, 0)); // solglasögon
+      add(ink(box(0.07, 0.07, 0.45, toon(look.skin), -0.22, 0.75, 0.2), 0.02)).rotation.x = 0.5; // svans
+      add(box(0.1, 0.06, 0.2, toon(0xf5d90a), 0.17, 1.05, 0)); // guldkedja
       hair.visible = false;
     }
     this.size = look.kind?.scale ?? 1;

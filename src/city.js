@@ -18,7 +18,20 @@ const SHOPS = ['BAGERI', 'CYKLAR', 'GLASS', 'BLOMMOR', 'KIOSK', 'PIZZA', 'BÖCKE
 const ADS = ['BÄSTA PAPPAN!', 'VÄRLDENS BÄSTA PAPPA', 'PAPPA ÄR BÄST!', 'HEJA PAPPA!'];
 
 /** Svårighetskurvan från bana 1 till 30. */
+/** Hemliga bonusbanor ligger efter bana 9, 19 och 29 och har nummer 9.5, 19.5 och 29.5. */
+export const BONUS_AFTER = [9, 19, 29];
+export const isBonus = (n) => !Number.isInteger(n);
+export const levelName = (n) => (isBonus(n) ? 'Bonus' : `Bana ${n}`);
+
 export function levelParams(n) {
+  if (isBonus(n)) {
+    const base = Math.floor(n);
+    return {
+      level: n, bonus: true, cols: Math.min(6, 4 + Math.floor(base / 12)), rows: 3 + Math.floor(base / 15),
+      stops: 4 + Math.floor(base / 10), target: 5 + Math.floor(base / 6), kinds: ['coolcat'], sneaks: false,
+      traffic: 10 + Math.floor(base / 3),
+    };
+  }
   const kinds = ['tant', 'pendlare'];
   if (n >= 3) kinds.push('barn');
   if (n >= 5) kinds.push('somn');
@@ -146,7 +159,7 @@ function makeUnicorn() {
 
 export function buildCity(scene, level) {
   const P = levelParams(level);
-  const rnd = rng(level * 7919 + 17);
+  const rnd = rng(Math.round(level * 2) * 7919 + 17);
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const group = new THREE.Group();
   scene.add(group);

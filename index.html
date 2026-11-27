@@ -68,7 +68,8 @@
       body.split .slot { min-width: 40vh; }
       body.split .slot h2 { font-size: 3.2vh; }
       body.split .slot .big { font-size: 3.6vh; }
-      #update { top: 8.5vh; right: 3vh; background: #ff5a3c; color: #fff; font-size: 1.9vh; }
+      #update { top: 14vh; right: 3vh; background: #ff5a3c; color: #fff; font-size: 1.9vh; }
+      #sound { top: 8.5vh; right: 3vh; background: var(--paper); font-size: 1.7vh; z-index: 4; }
       #mapFrame { position: fixed; left: 3vh; top: 11.5vh; width: 20vh; height: 20vh; box-sizing: border-box; border: 0.5vh solid var(--ink); box-shadow: 0.8vh 0.8vh 0 var(--ink); display: none; pointer-events: none; }
       body.fp #mapFrame { display: block; }
       /* Svart ram mellan serierutorna */
@@ -103,6 +104,7 @@
     <div id="pows"></div>
     <div class="caption comic" id="logo"><b>Jans spel</b><span>Busslinjen</span></div>
     <div class="caption" id="update" hidden></div>
+    <div class="caption" id="sound" hidden>Inget ljud? Klicka en gång eller tryck på en tangent</div>
     <div id="gutter"></div>
     <div id="mapFrame"></div>
     <div id="map" hidden></div>

@@ -1,5 +1,5 @@
 // Stadskartan: 30 banor som hållplatser längs en slingrande väg.
-import { levelParams } from './city.js';
+import { levelParams, BONUS_AFTER, isBonus } from './city.js';
 
 const COLS = 6, ROWS = 5;
 const NEWS = { 3: 'Skolbarn!', 5: 'Sömntutor!', 6: 'Smitare!', 8: 'Turister!', 11: 'Surkärringar!', 15: 'Större stad!', 30: 'Slutstation!' };
@@ -50,7 +50,21 @@ export function drawMap(el, { selected, unlocked, stars }) {
       ${sel ? `<text y="${-r - (NEWS[p.n] ? 46 : 14)}" text-anchor="middle" font-size="54">🚌<animateTransform attributeName="transform" type="translate" values="0 0; 0 -10; 0 0" dur="0.8s" repeatCount="indefinite"/></text>` : ''}
     </g>`;
   };
+  // Hemliga bonusbanor syns först när banan före är klarad.
+  const bonus = BONUS_AFTER.filter((b) => stars[b] > 0).map((b) => {
+    const at = NODES[b - 1], sel = selected === b + 0.5, done = stars[b + 0.5] > 0;
+    return `<g transform="translate(${at.x} ${at.y - 82})">
+      <line y1="14" y2="52" stroke="#ff4fa3" stroke-width="8" stroke-dasharray="6 6"/>
+      ${sel ? '<circle r="50" fill="none" stroke="#ff5a3c" stroke-width="8" stroke-dasharray="16 10"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="6s" repeatCount="indefinite"/></circle>' : ''}
+      <circle r="${sel ? 38 : 30}" fill="${done ? '#f5d90a' : '#ff4fa3'}" stroke="#16111f" stroke-width="6"/>
+      <text y="13" text-anchor="middle" font-size="38">😎</text>
+      <g transform="translate(0 -44) rotate(-6)"><rect x="-58" y="-18" width="116" height="28" fill="#16111f"/><text y="4" text-anchor="middle" font-size="22" fill="#ff4fa3">LIMO-BONUS</text></g>
+      ${done ? `<text y="-66" text-anchor="middle" font-size="24" fill="#e08a00" stroke="#16111f" stroke-width="1.5">${'★'.repeat(stars[b + 0.5])}</text>` : ''}
+    </g>`;
+  }).join('');
   const p = levelParams(selected);
+  const title = isBonus(selected) ? 'HEMLIG BONUSBANA: KÖR LIMOUSIN!' : `BANA ${selected}:`;
+  const goal = isBonus(selected) ? `${p.target} NÖJDA COOL CATS` : `${p.target} NÖJDA RESENÄRER`;
   el.innerHTML = `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" font-family="Bangers, Impact, 'Arial Black', sans-serif">
     <rect width="1600" height="900" fill="#c8e6a0"/>
     <path d="M-20 520 C 300 420, 520 640, 820 500 S 1300 300, 1620 380" fill="none" stroke="#16111f" stroke-width="104"/>
@@ -62,8 +76,9 @@ export function drawMap(el, { selected, unlocked, stars }) {
     <polyline points="${points(reached)}" fill="none" stroke="#f5d90a" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
     <polyline points="${points(NODES)}" fill="none" stroke="#f6efdc" stroke-width="3" stroke-dasharray="14 16" stroke-linejoin="round"/>
     ${NODES.map(node).join('')}
+    ${bonus}
     <g transform="translate(800 54) rotate(-1.5)"><rect x="-300" y="-40" width="600" height="80" fill="#f5d90a" stroke="#16111f" stroke-width="7"/><text y="20" text-anchor="middle" font-size="58" fill="#16111f">JANS SPEL · VÄLJ BANA</text></g>
     <g transform="translate(800 862)"><rect x="-470" y="-34" width="940" height="62" fill="#f6efdc" stroke="#16111f" stroke-width="6"/>
-      <text y="10" text-anchor="middle" font-size="36" fill="#16111f">BANA ${selected}:  ${p.target} NÖJDA RESENÄRER  ·  ${p.stops} HÅLLPLATSER  ·  A = KÖR</text></g>
+      <text y="10" text-anchor="middle" font-size="36" fill="#16111f">${title}  ${goal}  ·  ${p.stops} HÅLLPLATSER  ·  A = KÖR</text></g>
   </svg>`;
 }

@@ -145,11 +145,14 @@ export class Ride {
     });
     this.viewTex.wrapS = THREE.RepeatWrapping;
     this.viewTex.repeat.x = (len + 16) / 24;
-    const view = new THREE.Mesh(new THREE.PlaneGeometry(len + 16, 6), new THREE.MeshBasicMaterial({ map: this.viewTex }));
-    view.position.set(len / 2, 1.8, -W / 2 - 2.2);
+    // Finns en riktig utsikt (renderad från bussens sida) används den i stället för kulissen.
+    const view = new THREE.Mesh(new THREE.PlaneGeometry(len + 16, (len + 16) / 4), new THREE.MeshBasicMaterial({ map: this.backdropTex ?? this.viewTex }));
+    view.position.set(len / 2, 2.2, -W / 2 - 2.2);
     root.add(view);
     this.fitCamera();
   }
+
+  setBackdrop(texture) { this.backdropTex = texture; }
 
   setColors(driverColor, hostColor) {
     this.driver?.setCap(driverColor);
@@ -197,7 +200,7 @@ export class Ride {
     this.root.add(person.group);
     const kind = person.look.kind;
     const p = {
-      person, seat, kind, dest: waiting.dest, ticket: !this.twoPlayers, asleep: false, wake: false,
+      person, seat, kind, dest: waiting.dest, ticket: !this.twoPlayers || !!kind.vip, asleep: false, wake: false,
       mood: kind.start, waited: 0, want: false, wantTimer: 6 + Math.random() * 8, sneak,
       state: 'enter', u: door, v: this.W / 2 + 0.5, path: [[door, 0], [seat.u, 0], [seat.u, seat.v]],
     };

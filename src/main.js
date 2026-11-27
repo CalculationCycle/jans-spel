@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { Bus, BUS_TYPES } from './buses.js';
 import { buildWorld, GARAGE } from './world.js';
-import { buildCity } from './city.js';
+import { buildCity, BONUS_AFTER, isBonus, levelName } from './city.js';
 import { drawMap } from './map.js';
 import { toon, ink, makeEnvironment } from './style.js';
 import { Person } from './people.js';
 import { Ride } from './ride.js';
-import { pollInput, reloadHeld } from './input.js';
+import { pollInput, reloadHeld, anyPadButton } from './input.js';
+import { sounds, setEngine, unlockAudio, audioReady } from './audio.js';
 import { capture, savePhoto } from './photos.js';
 import { VERSION } from './version.js';
 
@@ -41,6 +42,17 @@ let level = unlocked;
 let city = null;
 let result = null; // null medan man spelar, annars 'won' eller 'lost'
 
+/** Banor som går att välja på kartan, i ordning. */
+function selectable() {
+  const stars = store('jans-spel-stjarnor', {});
+  const list = [];
+  for (let n = 1; n <= unlocked; n++) {
+    list.push(n);
+    if (BONUS_AFTER.includes(n) && stars[n] > 0) list.push(n + 0.5);
+  }
+  return list;
+}
+
 function loadLevel(n) {
   level = n;
   city?.dispose();
@@ -55,13 +67,22 @@ addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
 renderer.setSize(innerWidth, innerHeight);
 
 // Alla bussar står i garaget. Den man väljer kör man ut med.
-const garageBuses = BUS_TYPES.map((type) => {
+const garageBuses = BUS_TYPES.filter((type) => !type.bonus).map((type) => {
   const b = new Bus(type);
   b.addTo(scene);
   return b;
 });
+// Limousinen för bonusbanorna tar mittenplatsen när det är dags.
+const limo = new Bus(BUS_TYPES.find((type) => type.bonus));
+limo.addTo(scene);
 function parkAll() {
-  garageBuses.forEach((b, i) => b.place(GARAGE.bayX(i, garageBuses.length), GARAGE.bayZ, 0));
+  const bonus = isBonus(level);
+  garageBuses.forEach((b, i) => {
+    b.place(GARAGE.bayX(i, garageBuses.length), GARAGE.bayZ, 0);
+    b.group.visible = !(bonus && i === 2);
+  });
+  limo.place(0, GARAGE.bayZ, 0);
+  limo.group.visible = bonus;
 }
 parkAll();
 
@@ -79,6 +100,7 @@ let choice = 2;
 let bus = null;
 let swapHeld = 0;
 let swapDone = false;
+let blinkLit = false;
 let turned = false; // har bussen börjat svänga åt det håll den blinkar?
 
 function finish(outcome) {
@@ -92,22 +114,23 @@ function finish(outcome) {
     best[level] = Math.max(best[level] ?? 0, stars);
     try {
       localStorage.setItem('jans-spel-stjarnor', JSON.stringify(best));
-      unlocked = Math.max(unlocked, Math.min(LAST_LEVEL, level + 1));
+      unlocked = Math.max(unlocked, Math.min(LAST_LEVEL, Math.floor(level) + 1));
       localStorage.setItem('jans-spel-bana', JSON.stringify(unlocked));
     } catch { /* privat läge: framstegen sparas inte */ }
-    html = `<b>Bana ${level} klar!</b><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`
+    html = `<b>${isBonus(level) ? 'Bonusbanan' : `Bana ${level}`} klar!</b><span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`
       + `<small>${ride.happy} nöjda · ${ride.unhappy} sura</small><small>Tryck A för kartan</small>`;
   } else {
     html = `<b>Tiden är ute!</b><small>${ride.happy} av ${p.target} nöjda resenärer</small><small>Tryck A för att försöka igen</small>`;
   }
+  if (outcome === 'won') sounds.win();
   $('result').innerHTML = html;
   $('result').hidden = false;
 }
 
 function giveBus() {
   parkAll();
-  for (const b of garageBuses) b.blink = null;
-  bus = garageBuses[choice];
+  for (const b of [...garageBuses, limo]) b.blink = null;
+  bus = isBonus(level) ? limo : garageBuses[choice];
   bus.locked = false;
   ride.setBus(bus.type, driver.color, host?.color ?? 0x888888);
 }
@@ -133,7 +156,12 @@ function updatePlayers(dt, inputs, time) {
       if (input.nonStandard) toast(`${p.name}: kontrollen har ovanlig knapplayout, knapparna kan sitta fel.`);
       p.prev = { ...input, dir: input.steer > 0.5 ? 1 : input.steer < -0.5 ? -1 : 0, confirm: true };
       if (!driver) { driver = p; phase = 'map'; }
-      else { host = p; ride.setColors(driver.color, host.color); }
+      else {
+        host = p;
+        // Samma spelare som körde förra gången kör nu också.
+        if (store('jans-spel-chauffor', driver.index) === host.index) [driver, host] = [host, driver];
+        ride.setColors(driver.color, host.color);
+      }
     }
   }
 
@@ -142,7 +170,11 @@ function updatePlayers(dt, inputs, time) {
 
   if (phase === 'map') {
     // Stadskartan: vänster/höger väljer bland upplåsta banor, A kör.
-    if (dP.dir || dP.dirY) level = Math.max(1, Math.min(unlocked, level + (dP.dir || -dP.dirY)));
+    if (dP.dir || dP.dirY) {
+      const list = selectable();
+      const at = Math.max(0, list.indexOf(level));
+      level = list[Math.max(0, Math.min(list.length - 1, at + (dP.dir || -dP.dirY)))];
+    }
     if (dP.confirm) {
       loadLevel(level);
       phase = 'choosing';
@@ -150,8 +182,8 @@ function updatePlayers(dt, inputs, time) {
     }
   } else if (phase === 'choosing') {
     if (dP.back) phase = 'map';
-    if (dP.dir) {
-      choice = (choice + dP.dir + BUS_TYPES.length) % BUS_TYPES.length;
+    if (dP.dir && !isBonus(level)) {
+      choice = (choice + dP.dir + garageBuses.length) % garageBuses.length;
       giveBus();
     }
     if (dP.confirm) phase = 'driving';
@@ -163,7 +195,9 @@ function updatePlayers(dt, inputs, time) {
     if (dP.confirm) {
       if (result === 'won') {
         // Tillbaka till kartan, med nästa bana vald.
-        level = Math.min(LAST_LEVEL, level + 1);
+        // Efter bana 9, 19 och 29 väntar en hemlig bonusbana.
+        level = BONUS_AFTER.includes(level) ? level + 0.5 : Math.min(LAST_LEVEL, Math.floor(level) + 1);
+        if (isBonus(level)) toast('En hemlig bonusbana har dykt upp!');
         result = null;
         $('result').hidden = true;
         phase = 'map';
@@ -202,12 +236,16 @@ function updatePlayers(dt, inputs, time) {
         [driver, host] = [host, driver];
         ride.setColors(driver.color, host.color);
         toast(`Rollbyte! ${driver.name} kör nu.`);
+        try { localStorage.setItem('jans-spel-chauffor', JSON.stringify(driver.index)); } catch { /* privat läge */ }
       } else toast('Stanna bussen för att byta roll.');
     }
     if (!holding) swapDone = false;
   }
   if (bus && !result && phase !== 'map') ride.update(dt, bus, phase === 'driving' ? hIn : null, hP, time);
-  bus?.flash(time);
+  // Blinkers: tick när lampan tänds, tock när den släcks.
+  const lit = !!bus?.flash(time);
+  if (bus?.blink && lit !== blinkLit) sounds.blink(lit);
+  blinkLit = lit;
 
   for (const p of players) {
     const pr = p === driver ? dP : p === host ? hP : null;
@@ -250,8 +288,8 @@ function updateHud(inputs) {
     $('driverBox').style.setProperty('--c', driver.css);
     if (phase === 'choosing') {
       setHtml('driverBox', `${who(driver, 'väljer buss')}<h2 class="comic">◀ ${t.name} ▶</h2><small>${t.blurb} · ${ride.seats.length} sittplatser</small>`
-        + `<small>Bana ${level}: ${city.params.target} nöjda resenärer${' · B = kartan'}</small>`
-        + `<small>${pad ? 'Spak vänster/höger = byt buss · A = kör' : 'Vänster/höger = byt buss · Mellanslag/Enter = kör'}</small>`);
+        + `<small>${levelName(level)}: ${city.params.target} nöjda ${isBonus(level) ? 'Cool Cats' : 'resenärer'}${' · B = kartan'}</small>`
+        + `<small>${pad ? (isBonus(level) ? 'A = kör' : 'Spak vänster/höger = byt buss · A = kör') : (isBonus(level) ? 'Mellanslag/Enter = kör' : 'Vänster/höger = byt buss · Mellanslag/Enter = kör')}</small>`);
     } else {
       const off = [...ride.wantsOff()].map(([n, c]) => `${n} ${c}`).join(' · ') || 'ingen';
       const mid = (t.frontEnd - t.rear) / 2;
@@ -280,7 +318,7 @@ function updateHud(inputs) {
     setHtml('hostBox', `${who(host, 'bussvärd')}<h2 class="comic"><span class="big">${ride.onboard} ombord</span>Bussvärd</h2>`
       + `<small>${line}</small><small>${pad ? 'Spak gå · A hjälp/biljett · X klartecken · håll Start = byt roll' : 'Gå med riktningstangenter · Mellanslag/Enter hjälp · R/L klartecken · håll E/O = byt roll'}</small>`);
   }
-  setHtml('score', `Bana <b class="comic plain">${level}</b> &nbsp; Nöjda <b class="comic">${ride.happy}/${city.params.target}</b> &nbsp; Sura <b class="comic sour">${ride.unhappy}</b>`);
+  setHtml('score', `<b class="comic plain">${levelName(level)}</b> &nbsp; Nöjda <b class="comic">${ride.happy}/${city.params.target}</b> &nbsp; Sura <b class="comic sour">${ride.unhappy}</b>`);
   $('blink').textContent = bus?.blink && phase === 'driving' ? (bus.blink === 'left' ? '◀' : '▶') : '';
   $('blink').className = `comic ${bus?.blink ?? ''} ${bus && bus.blinkMats.left.emissiveIntensity + bus.blinkMats.right.emissiveIntensity > 0 ? 'on' : ''}`;
 }
@@ -348,7 +386,7 @@ function collide(time) {
     hit = true;
   }
   if (hit) {
-    if (Math.abs(bus.speed) > 5) pow(bus.x, bus.z, time);
+    if (Math.abs(bus.speed) > 5) { pow(bus.x, bus.z, time); sounds.crash(); }
     bus.speed *= 0.82;
   }
   // Krock med trafiken: bussen studsar undan och alla ombord blir lite sura.
@@ -361,7 +399,7 @@ function collide(time) {
   }
   if (bump > 0) {
     bus.nudge(bx * bump, bz * bump);
-    if (Math.abs(bus.speed) > 3) { pow(bus.x, bus.z, time, 'KROCK!'); ride.crash(); }
+    if (Math.abs(bus.speed) > 3) { pow(bus.x, bus.z, time, 'KROCK!'); ride.crash(); sounds.crash(); }
     bus.speed *= 0.7;
   }
 }
@@ -370,7 +408,8 @@ function collide(time) {
 const walkers = [];
 function handleRideEvents(time) {
   for (const e of ride.events.splice(0)) {
-    if (e.type === 'pow') pow(bus.x, bus.z, time, e.text);
+    if (e.type === 'pow') { pow(bus.x, bus.z, time, e.text); if (e.text === 'PLING!') sounds.bell(); else sounds.doors(); }
+    else if (e.type === 'ok') sounds.ok();
     else if (e.type === 'toast') toast(e.text);
     else if (e.type === 'depart') toast('Klart för avgång!');
     else if (e.type === 'alight' && e.stop) {
@@ -381,6 +420,7 @@ function handleRideEvents(time) {
       scene.add(person.group);
       walkers.push({ person, vx: e.stop.side[0] * 1.6, vz: e.stop.side[1] * 1.6, until: time + 2.2 });
       pow(person.group.position.x, person.group.position.z, time, e.happy ? 'TACK!' : 'HMPF!');
+      if (!e.happy) sounds.mutter(); else if (e.look.kind?.id === 'coolcat') sounds.meow(); else sounds.thanks();
     }
   }
 }
@@ -553,7 +593,29 @@ const postMaterial = new THREE.ShaderMaterial({
 const postScene = new THREE.Scene();
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterial));
 
+// Utsikten genom bussens fönster: en kamera som tittar ut åt vänster från bussen.
+const sideTarget = new THREE.WebGLRenderTarget(1024, 256);
+const sideCamera = new THREE.PerspectiveCamera(34, 4, 0.5, 700);
+ride.setBackdrop(sideTarget.texture);
+const lookAt = new THREE.Vector3();
+
+function renderSideView() {
+  const mid = (bus.type.frontEnd - bus.type.rear) / 2;
+  const s = Math.sin(bus.heading), c = Math.cos(bus.heading);
+  sideCamera.position.set(bus.x + s * mid + c * 1.4, 2.4, bus.z + c * mid - s * 1.4);
+  sideCamera.lookAt(lookAt.set(sideCamera.position.x + c, 2.6, sideCamera.position.z - s)); // vänster om bussen
+  bus.body.visible = false;
+  if (bus.trailer) bus.trailer.visible = false;
+  scene.background = sky;
+  renderer.setRenderTarget(sideTarget);
+  renderer.render(scene, sideCamera);
+  renderer.setRenderTarget(null);
+  bus.body.visible = true;
+  if (bus.trailer) bus.trailer.visible = true;
+}
+
 function renderHostPanel(w, lower) {
+  renderSideView();
   const ratio = renderer.getPixelRatio();
   hostTarget.setSize(Math.round(w * ratio), Math.round(lower * ratio));
   ride.fitCamera(w / lower);
@@ -625,10 +687,15 @@ renderer.setAnimationLoop(() => {
   const time = clock.elapsedTime;
   const inputs = pollInput();
   updateReload(dt);
+  // Ljudet: försök väcka det vid varje knapptryck, och låt motorn följa farten.
+  if (!audioReady() && anyPadButton()) unlockAudio();
+  const drivingNow = phase === 'driving' && bus && !result;
+  setEngine(drivingNow ? Math.abs(bus.speed) / bus.type.maxSpeed : 0, drivingNow ? (driver.prev.gas ?? 0) : 0, !!drivingNow);
+  $('sound').hidden = audioReady() || phase === 'title';
   updatePlayers(dt, inputs, time);
   collide(time);
   city.update(dt, time);
-  for (const car of city.traffic.update(dt, bus && phase === 'driving' ? bus.circles() : [])) pow(car.x, car.z, time, 'TUUT!');
+  for (const car of city.traffic.update(dt, bus && phase === 'driving' ? bus.circles() : [])) { pow(car.x, car.z, time, 'TUUT!'); sounds.honk(); }
   bus?.sync();
   if (bus) handleRideEvents(time);
   updateWalkers(dt, time);
