@@ -1,12 +1,13 @@
 // Två spelarplatser. Plats 0 = blå nalle, plats 1 = röd nalle.
 // Handkontroller delas ut i den ordning de trycker på en knapp.
 // Tangentbord är reserv: WASD + mellanslag (blå), piltangenter + Enter (röd).
+// Foto: Y på handkontrollen, F (blå) eller P (röd) på tangentbordet.
 
 const DEADZONE = 0.2;
 
 const KEYS = [
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', jump: 'Enter' },
+  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', photo: 'KeyF' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', jump: 'Enter', photo: 'KeyP' },
 ];
 
 const held = new Set();
@@ -45,7 +46,7 @@ export function pollInput() {
   }
 
   return [0, 1].map((s) => {
-    let x = 0, y = 0, jump = false, source = null;
+    let x = 0, y = 0, jump = false, photo = false, source = null;
 
     const pad = pads.find((p) => p.index === padOfSlot[s]);
     if (pad) {
@@ -60,20 +61,23 @@ export function pollInput() {
       if (b(12)) y = -1;
       if (b(13)) y = 1;
       jump = !!b(0);
+      photo = !!b(3); // Y / triangel
     }
 
     const k = KEYS[s];
     const kx = (held.has(k.right) ? 1 : 0) - (held.has(k.left) ? 1 : 0);
     const ky = (held.has(k.down) ? 1 : 0) - (held.has(k.up) ? 1 : 0);
     const kj = held.has(k.jump);
-    if (kx || ky || kj) {
+    const kp = held.has(k.photo);
+    if (kx || ky || kj || kp) {
       source ??= 'keys';
       if (kx || ky) { x = kx; y = ky; }
       jump = jump || kj;
+      photo = photo || kp;
     }
 
     const len = Math.hypot(x, y);
     if (len > 1) { x /= len; y /= len; }
-    return { active: source !== null, x, y, jump, source };
+    return { active: source !== null, x, y, jump, photo, source };
   });
 }

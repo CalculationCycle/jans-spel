@@ -5,7 +5,9 @@
     "time": "16:56",
     "title": "Nallarna flyttar in",
     "text": "Första versionen. En äng med åtta plyschnallar som går runt, vinkar, snurrar och hoppar på egen hand. Blå nalle styrs med handkontroll 1 eller WASD, röd nalle med handkontroll 2 eller piltangenterna.",
-    "images": ["v1.png"],
+    "images": [
+      "v1.png"
+    ],
     "sha": "7d760184e550a071b444935686c1ea2da7a49c6a"
   },
   {
@@ -14,7 +16,9 @@
     "time": "16:57",
     "title": "Versionsskylten",
     "text": "En liten skylt uppe i hörnet som visar vilken version som körs. Den kom till för att testa att spelet publiceras automatiskt på nätet, och det gjorde det, på 20 sekunder.",
-    "images": ["v2.png"],
+    "images": [
+      "v2.png"
+    ],
     "sha": "2b0c79f5e1f7306278a0cec167daeb2a2887c36e"
   },
   {
@@ -23,6 +27,19 @@
     "time": "17:05",
     "title": "Historiken",
     "text": "Den här sidan. Varje version får en beskrivning och skärmbilder, och de gamla versionerna går att spela igen.",
-    "images": ["v3.png"]
+    "images": [
+      "v3.png"
+    ],
+    "sha": "82502e12906aebe7f5dffde75c48c3592aadeb73"
+  },
+  {
+    "version": 4,
+    "date": "27 november 2026",
+    "time": "17:15",
+    "title": "Kameran",
+    "text": "Nu kan nallarna fota! Tryck Y på handkontrollen (eller F respektive P på tangentbordet) så blixtrar det till och bilden sparas. Fotona dyker upp här i historiken under den version de togs i, på den dator där ni spelar.",
+    "images": [
+      "v4.png"
+    ]
   }
 ]

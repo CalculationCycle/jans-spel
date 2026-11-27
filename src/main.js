@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Bear } from './bear.js';
 import { pollInput } from './input.js';
+import { capture, savePhoto } from './photos.js';
+import { VERSION } from './version.js';
 
 const ARENA = 8.5; // ängens radie som nallarna håller sig inom
 const PLAYER_SPEED = 4.2;
@@ -138,8 +140,8 @@ function updateNpc(npc, dt) {
 
 // Spelarnas nallar: blå och röd. De dyker upp när någon går med.
 const PLAYERS = [
-  { color: 0x3f8be0, name: 'Blå nalle', keys: 'WASD + mellanslag', jumpKey: 'Mellanslag', start: [-2.5, 3] },
-  { color: 0xe2504c, name: 'Röd nalle', keys: 'piltangenter + Enter', jumpKey: 'Enter', start: [2.5, 3] },
+  { color: 0x3f8be0, name: 'Blå nalle', keys: 'WASD + mellanslag', jumpKey: 'Mellanslag', photoKey: 'F', start: [-2.5, 3] },
+  { color: 0xe2504c, name: 'Röd nalle', keys: 'piltangenter + Enter', jumpKey: 'Enter', photoKey: 'P', start: [2.5, 3] },
 ].map((p, i) => ({ ...p, bear: null, el: document.getElementById(`slot${i}`), shown: null }));
 
 function updateHud(player, input) {
@@ -148,8 +150,34 @@ function updateHud(player, input) {
   player.shown = key;
   player.el.classList.toggle('joined', !!player.bear);
   player.el.innerHTML = player.bear
-    ? `${player.name} är med!<small>${input.source === 'pad' ? 'Handkontroll · A = hoppa' : `Tangentbord · ${player.jumpKey} = hoppa`}</small>`
+    ? `${player.name} är med!<small>${input.source === 'pad' ? 'Handkontroll · A = hoppa · Y = fota' : `Tangentbord · ${player.jumpKey} = hoppa · ${player.photoKey} = fota`}</small>`
     : `${player.name}<small>Tryck på en knapp på handkontrollen<br>eller ${player.keys}</small>`;
+}
+
+// --- Kamera: ta foto som hamnar i historiken ------------------------------
+let photoBy = null; // namnet på den som just tryckte på fotoknappen
+let photoBusy = false;
+const flash = document.getElementById('flash');
+const toast = document.getElementById('toast');
+document.getElementById('version').textContent = `version ${VERSION} · historik`;
+
+async function takePhoto(by) {
+  if (photoBusy) return;
+  photoBusy = true;
+  const pending = capture(renderer.domElement); // bilden läses av direkt
+  flash.classList.remove('go');
+  void flash.offsetWidth; // starta om blixtanimationen
+  flash.classList.add('go');
+  const blob = await pending;
+  try {
+    await savePhoto(blob, by);
+    toast.textContent = `📸 ${by} tog ett foto! Det ligger i historiken.`;
+  } catch {
+    toast.textContent = 'Fotot kunde inte sparas i den här webbläsaren.';
+  }
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2200);
+  setTimeout(() => { photoBusy = false; }, 500);
 }
 
 function updatePlayers(dt) {
@@ -168,6 +196,8 @@ function updatePlayers(dt) {
       b.vel.x = THREE.MathUtils.damp(b.vel.x, tx, 14, dt);
       b.vel.y = THREE.MathUtils.damp(b.vel.y, tz, 14, dt);
       if (input.jump) b.jump();
+      if (input.photo && !player.photoHeld && !photoBy) photoBy = player.name;
+      player.photoHeld = input.photo;
     }
     if (input.active || !player.bear) updateHud(player, input);
   });
@@ -206,4 +236,8 @@ renderer.setAnimationLoop(() => {
   for (const bear of bears) bear.update(dt, time);
   separate();
   renderer.render(scene, camera);
+  if (photoBy) {
+    takePhoto(photoBy); // direkt efter render, medan bilden finns kvar i canvasen
+    photoBy = null;
+  }
 });

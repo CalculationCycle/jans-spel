@@ -21,6 +21,12 @@
       .meta { font-size: 15px; opacity: 0.7; margin-bottom: 10px; }
       article p { font-size: 18px; line-height: 1.5; margin: 0 0 14px; }
       img { width: 100%; height: auto; border-radius: 14px; display: block; margin-bottom: 14px; background: #c4eda6; }
+      .photos h3 { margin: 18px 0 8px; font-size: 20px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+      figure { margin: 0; }
+      figure img { margin-bottom: 4px; cursor: zoom-in; }
+      figcaption { font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+      figcaption button { border: 0; background: none; color: #b0453f; cursor: pointer; font: inherit; padding: 0; }
       .play {
         display: inline-block; background: #3f8be0; color: #fff; text-decoration: none;
         padding: 10px 20px; border-radius: 999px; font-size: 17px;
@@ -60,10 +66,63 @@
             a.className = 'play';
             a.href = v.sha ? `v${v.version}/` : '../';
             a.textContent = v.sha ? 'Spela den här versionen' : 'Spela (senaste versionen)';
-            el.append(h, meta, ...imgs, p, a);
+            const photos = document.createElement('div');
+            photos.className = 'photos';
+            photos.dataset.version = v.version;
+            el.append(h, meta, ...imgs, p, a, photos);
             list.append(el);
           }
+          showPhotos();
         });
+
+      // Foton som spelarna har tagit i spelet (sparade i den här webbläsaren).
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open('jans-spel', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('foton', { keyPath: 'id', autoIncrement: true });
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function showPhotos() {
+        const db = await openDb();
+        const all = await new Promise((resolve) => {
+          const req = db.transaction('foton').objectStore('foton').getAll();
+          req.onsuccess = () => resolve(req.result);
+        });
+        for (const box of document.querySelectorAll('.photos')) {
+          const mine = all.filter((f) => String(f.version) === box.dataset.version);
+          box.replaceChildren();
+          if (!mine.length) continue;
+          const h = document.createElement('h3');
+          h.textContent = `Era foton (${mine.length})`;
+          const grid = document.createElement('div');
+          grid.className = 'grid';
+          for (const f of mine) {
+            const fig = document.createElement('figure');
+            const img = document.createElement('img');
+            const url = URL.createObjectURL(f.blob);
+            img.src = url;
+            img.alt = `Foto taget av ${f.by}`;
+            img.onclick = () => open(url);
+            const cap = document.createElement('figcaption');
+            const when = new Date(f.time).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+            const text = document.createElement('span');
+            text.textContent = `${f.by}, kl. ${when}`;
+            const del = document.createElement('button');
+            del.textContent = 'Ta bort';
+            del.onclick = () => {
+              if (!confirm('Ta bort fotot?')) return;
+              db.transaction('foton', 'readwrite').objectStore('foton').delete(f.id).onsuccess = showPhotos;
+            };
+            cap.append(text, del);
+            fig.append(img, cap);
+            grid.append(fig);
+          }
+          box.append(h, grid);
+        }
+      }
     </script>
   </body>
 </html>
