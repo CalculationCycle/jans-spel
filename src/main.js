@@ -170,8 +170,8 @@ async function takePhoto(by) {
   flash.classList.add('go');
   const blob = await pending;
   try {
-    await savePhoto(blob, by);
-    toast.textContent = `📸 ${by} tog ett foto! Det ligger i historiken.`;
+    const where = await savePhoto(blob, by);
+    toast.textContent = `📸 ${by} tog ett foto! ${where === 'moln' ? 'Sparat i molnet.' : 'Sparat på den här datorn.'}`;
   } catch {
     toast.textContent = 'Fotot kunde inte sparas i den här webbläsaren.';
   }

@@ -21,10 +21,14 @@
       .meta { font-size: 15px; opacity: 0.7; margin-bottom: 10px; }
       article p { font-size: 18px; line-height: 1.5; margin: 0 0 14px; }
       img { width: 100%; height: auto; border-radius: 14px; display: block; margin-bottom: 14px; background: #c4eda6; }
+      .moln { background: rgba(255, 255, 255, 0.7); border-radius: 18px; padding: 14px 18px; margin-bottom: 28px; font-size: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .moln form { display: flex; gap: 8px; }
+      .moln input, .moln button { font: inherit; padding: 6px 12px; border-radius: 999px; border: 2px solid #3f8be0; }
+      .moln button { background: #3f8be0; color: #fff; cursor: pointer; }
       .photos h3 { margin: 18px 0 8px; font-size: 20px; }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
       figure { margin: 0; }
-      figure img { margin-bottom: 4px; cursor: zoom-in; }
+      figure img { margin-bottom: 4px; cursor: zoom-in; aspect-ratio: 16 / 9; object-fit: cover; }
       figcaption { font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
       figcaption button { border: 0; background: none; color: #b0453f; cursor: pointer; font: inherit; padding: 0; }
       .play {
@@ -37,6 +41,15 @@
     <main>
       <h1>Så byggde vi Jans spel</h1>
       <p class="intro">Varje version av spelet, från första början. <a href="../">Tillbaka till spelet</a></p>
+      <section class="moln">
+        <strong>Foton</strong>
+        <span id="molnstatus"></span>
+        <form id="kodform" hidden>
+          <input id="kod" type="password" placeholder="Familjekod" autocomplete="off" aria-label="Familjekod" />
+          <button>Spara kod</button>
+        </form>
+        <button id="laddaupp" hidden></button>
+      </section>
       <div id="list"></div>
     </main>
     <script>
@@ -72,10 +85,19 @@
             el.append(h, meta, ...imgs, p, a, photos);
             list.append(el);
           }
+          return fetch('../moln.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
+        })
+        .then((c) => {
+          cfg = c.url && c.key ? c : null;
           showPhotos();
         });
 
-      // Foton som spelarna har tagit i spelet (sparade i den här webbläsaren).
+      // --- Foton tagna i spelet -------------------------------------------
+      // Lokala foton ligger i webbläsarens IndexedDB, molnfoton i Supabase.
+      const KOD = 'jans-spel-kod';
+      let cfg = null;
+      let db = null;
+
       function openDb() {
         return new Promise((resolve, reject) => {
           const req = indexedDB.open('jans-spel', 1);
@@ -84,45 +106,127 @@
           req.onerror = () => reject(req.error);
         });
       }
+      const idb = (mode, fn) => new Promise((resolve, reject) => {
+        const req = fn(db.transaction('foton', mode).objectStore('foton'));
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+
+      function api(path, options = {}) {
+        return fetch(`${cfg.url}/rest/v1/${path}`, {
+          ...options,
+          headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, 'Content-Type': 'application/json' },
+        });
+      }
+      const rpc = (name, args) => api(`rpc/${name}`, { method: 'POST', body: JSON.stringify(args) });
+      const toDataUrl = (blob) => new Promise((resolve) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(blob);
+      });
+      const clock = (t) => new Date(t).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+
+      function figure(src, caption, onDelete) {
+        const fig = document.createElement('figure');
+        const img = document.createElement('img');
+        img.alt = caption;
+        Promise.resolve(src).then((url) => {
+          img.src = url;
+          img.onclick = () => { const w = open(); w.document.body.innerHTML = `<img src="${url}" style="max-width:100%">`; };
+        });
+        const cap = document.createElement('figcaption');
+        const text = document.createElement('span');
+        text.textContent = caption;
+        const del = document.createElement('button');
+        del.textContent = 'Ta bort';
+        del.onclick = () => confirm('Ta bort fotot?') && onDelete();
+        cap.append(text, del);
+        fig.append(img, cap);
+        return fig;
+      }
 
       async function showPhotos() {
-        const db = await openDb();
-        const all = await new Promise((resolve) => {
-          const req = db.transaction('foton').objectStore('foton').getAll();
-          req.onsuccess = () => resolve(req.result);
-        });
-        for (const box of document.querySelectorAll('.photos')) {
-          const mine = all.filter((f) => String(f.version) === box.dataset.version);
+        db ??= await openDb();
+        const status = document.getElementById('molnstatus');
+        const kod = localStorage.getItem(KOD);
+        const local = await idb('readonly', (s) => s.getAll());
+        let cloud = [];
+        let cloudOk = false;
+        if (cfg) {
+          try {
+            const res = await api('foton?select=id,version,av,tagen&order=tagen');
+            if (res.ok) { cloud = await res.json(); cloudOk = true; }
+          } catch {}
+        }
+        // Lokala foton som redan finns i molnet visas bara en gång.
+        const onlyLocal = local.filter((f) => !(cloudOk && f.moln));
+
+        // Foton från en version som saknar ruta hamnar i den senaste rutan.
+        const boxes = [...document.querySelectorAll('.photos')];
+        const known = new Set(boxes.map((box) => box.dataset.version));
+        const last = boxes.at(-1)?.dataset.version;
+        const boxOf = (f) => (known.has(String(f.version)) ? String(f.version) : last);
+
+        for (const box of boxes) {
+          const version = box.dataset.version;
+          const figs = [];
+          for (const f of cloud.filter((f) => boxOf(f) === version)) {
+            const src = api(`foton?select=bild&id=eq.${f.id}`).then((r) => r.json()).then((rows) => rows[0].bild);
+            figs.push(figure(src, `${f.av}, kl. ${clock(f.tagen)}`, async () => {
+              const res = await rpc('ta_bort_foto', { p_kod: localStorage.getItem(KOD) || '', p_id: f.id });
+              if (!res.ok) alert('Det gick inte. Kontrollera familjekoden.');
+              showPhotos();
+            }));
+          }
+          for (const f of onlyLocal.filter((f) => boxOf(f) === version)) {
+            const note = cfg ? ' (bara på den här datorn)' : '';
+            figs.push(figure(URL.createObjectURL(f.blob), `${f.by}, kl. ${clock(f.time)}${note}`, async () => {
+              await idb('readwrite', (s) => s.delete(f.id));
+              showPhotos();
+            }));
+          }
           box.replaceChildren();
-          if (!mine.length) continue;
+          if (!figs.length) continue;
           const h = document.createElement('h3');
-          h.textContent = `Era foton (${mine.length})`;
+          h.textContent = `Era foton (${figs.length})`;
           const grid = document.createElement('div');
           grid.className = 'grid';
-          for (const f of mine) {
-            const fig = document.createElement('figure');
-            const img = document.createElement('img');
-            const url = URL.createObjectURL(f.blob);
-            img.src = url;
-            img.alt = `Foto taget av ${f.by}`;
-            img.onclick = () => open(url);
-            const cap = document.createElement('figcaption');
-            const when = new Date(f.time).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-            const text = document.createElement('span');
-            text.textContent = `${f.by}, kl. ${when}`;
-            const del = document.createElement('button');
-            del.textContent = 'Ta bort';
-            del.onclick = () => {
-              if (!confirm('Ta bort fotot?')) return;
-              db.transaction('foton', 'readwrite').objectStore('foton').delete(f.id).onsuccess = showPhotos;
-            };
-            cap.append(text, del);
-            fig.append(img, cap);
-            grid.append(fig);
-          }
+          grid.append(...figs);
           box.append(h, grid);
         }
+
+        // Statusrutan för molnet
+        const waiting = local.filter((f) => !f.moln);
+        const upload = document.getElementById('laddaupp');
+        upload.hidden = !(cloudOk && kod && waiting.length);
+        upload.textContent = `Ladda upp ${waiting.length} foton till molnet`;
+        upload.onclick = async () => {
+          upload.disabled = true;
+          for (const f of waiting) {
+            const res = await rpc('spara_foto', { p_kod: kod, p_version: f.version, p_av: f.by, p_bild: await toDataUrl(f.blob) });
+            if (!res.ok) { alert('Uppladdningen misslyckades. Kontrollera familjekoden.'); break; }
+            await idb('readwrite', (s) => s.put({ ...f, moln: true }));
+          }
+          upload.disabled = false;
+          showPhotos();
+        };
+        document.getElementById('kodform').hidden = !cfg;
+        status.textContent = !cfg
+          ? 'Foton sparas bara på den här datorn (molnlagring är inte inställd än).'
+          : !cloudOk
+            ? 'Molnet går inte att nå just nu. Lokala foton visas.'
+            : kod
+              ? 'Molnlagring är på. Nya foton sparas i molnet från den här datorn.'
+              : 'Skriv in familjekoden för att spara foton i molnet från den här datorn.';
       }
+
+      document.getElementById('kodform').onsubmit = (e) => {
+        e.preventDefault();
+        const value = document.getElementById('kod').value.trim();
+        if (value) localStorage.setItem(KOD, value); else localStorage.removeItem(KOD);
+        document.getElementById('kod').value = '';
+        showPhotos();
+      };
     </script>
   </body>
 </html>
