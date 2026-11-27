@@ -38,7 +38,8 @@ export function buildWorld(scene) {
   });
   scene.fog = new THREE.Fog(0xd9552b, 260, 800);
 
-  scene.add(new THREE.HemisphereLight(0xfff0c0, 0x5b3f7a, 0.55));
+  const hemi = new THREE.HemisphereLight(0xfff0c0, 0x5b3f7a, 0.55);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe9c0, 2.6);
   sun.shadow.radius = 3;
   sun.shadow.bias = -0.0005;
@@ -133,5 +134,5 @@ export function buildWorld(scene) {
     scene.add(b);
   }
 
-  return { sun };
+  return { sun, hemi };
 }

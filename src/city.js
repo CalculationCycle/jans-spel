@@ -158,9 +158,34 @@ function makeUnicorn() {
   return g;
 }
 
-export function buildCity(scene, level) {
+/** Himlar att växla mellan, så att städerna känns olika. */
+const SKIES = [
+  { name: 'solnedgång', top: '#f2c230', mid: '#ee9a2c', low: '#d9552b', fog: 0xd9552b, sun: 0xffe9c0, sunPower: 2.6, hemi: 0.55 },
+  { name: 'klar dag', top: '#4f9fe8', mid: '#9fd0f5', low: '#dff1ff', fog: 0xcfe6f7, sun: 0xffffff, sunPower: 2.9, hemi: 0.75 },
+  { name: 'rosa gryning', top: '#8f7fd6', mid: '#ff9ec4', low: '#ffd9a0', fog: 0xffc4b0, sun: 0xffd9c0, sunPower: 2.3, hemi: 0.6 },
+  { name: 'kväll', top: '#1c1a4a', mid: '#5a3f8f', low: '#c06a8a', fog: 0x5a3f7a, sun: 0xb9c4ff, sunPower: 1.5, hemi: 0.45 },
+];
+
+/** Bygg en ny stad. Varje gång blir den olika: storlek, kvarter, broar, hållplatser och himmel slumpas. */
+export function buildCity(scene, level, world) {
   const P = levelParams(level);
-  const rnd = rng(Math.round(level * 2) * 7919 + 17);
+  const rnd = rng(Math.floor(Math.random() * 1e9));
+  // Storleken varierar lite kring banans grundstorlek.
+  P.cols = Math.max(3, Math.min(6, P.cols + Math.floor(rnd() * 3) - 1 + (P.cols === 3 ? 1 : 0) * Math.floor(rnd() * 2)));
+  P.rows = Math.max(3, Math.min(5, P.rows + Math.floor(rnd() * 2)));
+  const skyTheme = SKIES[Math.floor(rnd() * SKIES.length)];
+  const sky = canvasTexture(8, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, skyTheme.top);
+    g.addColorStop(0.55, skyTheme.mid);
+    g.addColorStop(1, skyTheme.low);
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+  });
+  scene.fog.color.set(skyTheme.fog);
+  world.sun.color.set(skyTheme.sun);
+  world.sun.intensity = skyTheme.sunPower;
+  world.hemi.intensity = skyTheme.hemi;
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const group = new THREE.Group();
   scene.add(group);
@@ -475,10 +500,10 @@ export function buildCity(scene, level) {
       tail.position.set(0, 0.32, -0.42);
       r.add(tail);
       r.scale.setScalar(1.3);
-      const x = lawn.cx + (rnd() - 0.5) * 30, z = lawn.cz + (rnd() - 0.5) * 30;
-      r.position.set(x, 0.3, z);
+      const sx = lawn.cx + (rnd() - 0.5) * 3, sz = lawn.cz + (lawn.park ? 9 : 0) + (rnd() - 0.5) * 3; // börjar på öppet gräs
+      r.position.set(sx, 0.3, sz);
       group.add(r);
-      rabbits.push({ r, lawn, x: lawn.cx, z: lawn.cz + (lawn.park ? 9 : 0), path: [], pause: rnd() * 3, hop: 0 });
+      rabbits.push({ r, lawn, x: sx, z: sz, path: [], pause: rnd() * 3, hop: 0 });
     }
   }
   const dolphinMat = new THREE.MeshPhysicalMaterial({ color: 0x5f8fb5, roughness: 0.25, clearcoat: 1 });
@@ -614,7 +639,7 @@ export function buildCity(scene, level) {
   }, P.traffic, rnd);
 
   return {
-    params: P, group, solids, stops, addWaiting, traffic,
+    params: P, group, solids, stops, addWaiting, traffic, sky,
     size: { x0, x1, z0: NORTH, z1: zEnd },
     update(dt, time) {
       waves.offset.x += dt * 0.004;

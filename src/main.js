@@ -32,7 +32,7 @@ scene.environment = makeEnvironment(renderer);
 scene.environmentIntensity = 0.75;
 const camera = new THREE.PerspectiveCamera(38, 1, 1, 1400);
 const world = buildWorld(scene);
-const sky = scene.background;
+let sky = scene.background; // byts när en ny stad byggs
 const interiorBackdrop = new THREE.Color(0x241536);
 const ride = new Ride(scene, null);
 
@@ -58,7 +58,8 @@ function selectable() {
 function loadLevel(n) {
   level = n;
   city?.dispose();
-  city = buildCity(scene, level);
+  city = buildCity(scene, level, world);
+  sky = city.sky;
   ride.setWorld(city);
   result = null;
   $('result').hidden = true;
@@ -223,8 +224,8 @@ function updatePlayers(dt, inputs, time) {
       bus.update(dt, dIn);
     }
     // Tutan: fordon framför bussen skyndar på.
+    sounds.horn(!!dIn.horn);
     if (dP.horn) {
-      sounds.horn();
       pow(bus.x + Math.sin(bus.heading) * 12, bus.z + Math.cos(bus.heading) * 12, time, 'TUUUT!');
       city.traffic.honkedAt(bus.x, bus.z, bus.heading);
     }
@@ -719,6 +720,7 @@ renderer.setAnimationLoop(() => {
   // Ljudet: försök väcka det vid varje knapptryck, och låt motorn följa farten.
   if (!audioReady() && anyPadButton()) unlockAudio();
   const drivingNow = phase === 'driving' && bus && !result;
+  if (!drivingNow) sounds.horn(false);
   setEngine(drivingNow ? Math.abs(bus.speed) / bus.type.maxSpeed : 0, drivingNow ? (driver.prev.gas ?? 0) : 0, !!drivingNow);
   $('sound').hidden = audioReady() || phase === 'title';
   updatePlayers(dt, inputs, time);

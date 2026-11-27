@@ -3,6 +3,7 @@
 let ctx = null;
 let master = null;
 let engine = null;
+let horn = null;
 
 export function unlockAudio() {
   try {
@@ -18,7 +19,7 @@ export function unlockAudio() {
 export const audioReady = () => ctx?.state === 'running';
 for (const type of ['keydown', 'pointerdown', 'touchstart']) addEventListener(type, unlockAudio, { passive: true });
 
-function tone(freq, dur, { type = 'sine', vol = 0.2, to = freq, delay = 0, cutoff = 0 } = {}) {
+function tone(freq, dur, { type = 'sine', vol = 0.2, to = freq, delay = 0, cutoff = 0, hold = false } = {}) {
   if (!audioReady()) return;
   const t = ctx.currentTime + delay;
   const osc = ctx.createOscillator(), gain = ctx.createGain();
@@ -27,6 +28,7 @@ function tone(freq, dur, { type = 'sine', vol = 0.2, to = freq, delay = 0, cutof
   osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  if (hold) gain.gain.setValueAtTime(vol, t + dur - 0.06); // ihållande ton som klipps av på slutet
   gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   let out = gain;
   if (cutoff) {
@@ -127,9 +129,34 @@ export const sounds = {
   blink(on) { tone(on ? 1900 : 1400, 0.035, { type: 'square', vol: 0.12 }); },
   doors() { noise(0.55, { vol: 0.16, freq: 3000 }); },
   bell() { tone(1568, 0.5, { vol: 0.22 }); tone(2093, 0.7, { vol: 0.18, delay: 0.12 }); },
-  /** Bussens egen tuta: djup och tvåtonig. */
-  horn() { tone(233, 0.55, { type: 'sawtooth', vol: 0.2, cutoff: 1400 }); tone(294, 0.55, { type: 'sawtooth', vol: 0.2, cutoff: 1400 }); tone(147, 0.55, { type: 'square', vol: 0.12, cutoff: 700 }); },
-  honk() { tone(440, 0.32, { type: 'square', vol: 0.1, cutoff: 1800 }); tone(554, 0.32, { type: 'square', vol: 0.1, cutoff: 1800 }); },
+  /** Bussens tuta: två toner som ljuder så länge knappen hålls in. */
+  horn(on) {
+    if (!audioReady() || on === !!horn) return;
+    const t = ctx.currentTime;
+    if (on) {
+      const gain = ctx.createGain(), filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 2600;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
+      const oscs = [349, 440, 349 * 2.01].map((f, i) => {
+        const o = ctx.createOscillator();
+        o.type = i < 2 ? 'sawtooth' : 'square';
+        o.frequency.value = f;
+        o.connect(filter);
+        o.start(t);
+        return o;
+      });
+      filter.connect(gain); gain.connect(master);
+      horn = { gain, oscs };
+    } else {
+      horn.gain.gain.cancelScheduledValues(t);
+      horn.gain.gain.setTargetAtTime(0.0001, t, 0.03);
+      for (const o of horn.oscs) o.stop(t + 0.2);
+      horn = null;
+    }
+  },
+  honk() { tone(440, 0.4, { type: 'sawtooth', vol: 0.08, cutoff: 2200, hold: true }); tone(554, 0.4, { type: 'sawtooth', vol: 0.08, cutoff: 2200, hold: true }); },
   crash() { noise(0.35, { vol: 0.4, type: 'lowpass', freq: 500 }); tone(90, 0.3, { type: 'sine', vol: 0.4, to: 40 }); },
   ok() { tone(880, 0.09, { vol: 0.12 }); tone(1320, 0.12, { vol: 0.12, delay: 0.08 }); },
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.22, delay: i * 0.13 })); },
