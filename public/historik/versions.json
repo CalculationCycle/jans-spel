@@ -51,6 +51,19 @@
     "text": "Fotona kan nu sparas i en molntjänst (Supabase), så att de går att se från vilken dator eller mobil som helst. En familjekod, som skrivs in här på historiksidan, bestämmer vem som får spara och ta bort foton.",
     "images": [
       "v5.png"
+    ],
+    "sha": "9168c111aee53656a62b50a9bb1217012180f2ee"
+  },
+  {
+    "version": 6,
+    "date": "27 november 2026",
+    "time": "18:10",
+    "title": "Bussarna",
+    "text": "Nallarna fick ge plats åt bussar! Fem bussar att välja mellan: minibuss, närbuss, stadsbuss, dubbeldäckare och ledbuss, alla efter Jans idéskisser. Ny stil som en serietidning med tjocka tuschkonturer. På övningsplanen finns slalom, portar, bowling med koner, fickparkering och en rondell. Ledbussen har en riktig led, så den är lurig att backa.",
+    "images": [
+      "v6-1.png",
+      "v6-2.png",
+      "v6-3.png"
     ]
   }
 ]

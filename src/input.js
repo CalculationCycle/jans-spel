@@ -1,13 +1,14 @@
-// Två spelarplatser. Plats 0 = blå nalle, plats 1 = röd nalle.
-// Handkontroller delas ut i den ordning de trycker på en knapp.
-// Tangentbord är reserv: WASD + mellanslag (blå), piltangenter + Enter (röd).
-// Foto: Y på handkontrollen, F (blå) eller P (röd) på tangentbordet.
+// Två spelarplatser. Handkontroller delas ut i den ordning de trycker på en knapp.
+// Tangentbord är reserv: WASD-sidan för spelare 1, piltangenterna för spelare 2.
+//
+// Handkontroll: vänster spak styr, RT eller A gasar, LT bromsar/backar,
+//               B byter buss, X ställer upp konerna, Y fotar.
 
-const DEADZONE = 0.2;
+const DEADZONE = 0.15;
 
 const KEYS = [
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', photo: 'KeyF' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', jump: 'Enter', photo: 'KeyP' },
+  { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', confirm: 'Space', back: 'KeyQ', photo: 'KeyF', reset: 'KeyR' },
+  { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', confirm: 'Enter', back: 'Backspace', photo: 'KeyP', reset: 'Delete' },
 ];
 
 const held = new Set();
@@ -18,66 +19,62 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => held.delete(e.code));
 addEventListener('blur', () => held.clear());
 
-// padIndex per plats, eller null om ingen handkontroll sitter där.
 const padOfSlot = [null, null];
+const keysJoined = [false, false];
 
 function livePads() {
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   return Array.from(pads).filter((p) => p && p.connected);
 }
 
-function anyButton(pad) {
-  return pad.buttons.some((b) => b.pressed);
-}
-
-/** Läs av båda platserna. Returnerar [{active, x, y, jump, source}, ...]. */
 export function pollInput() {
   const pads = livePads();
-
-  // Släpp platser vars kontroll har kopplats ur.
   for (let s = 0; s < 2; s++) {
     if (padOfSlot[s] !== null && !pads.some((p) => p.index === padOfSlot[s])) padOfSlot[s] = null;
   }
-  // Ge nya kontroller som trycker på en knapp första lediga plats.
   for (const pad of pads) {
-    if (padOfSlot.includes(pad.index) || !anyButton(pad)) continue;
+    if (padOfSlot.includes(pad.index) || !pad.buttons.some((b) => b.pressed)) continue;
     const free = padOfSlot.indexOf(null);
     if (free !== -1) padOfSlot[free] = pad.index;
   }
 
   return [0, 1].map((s) => {
-    let x = 0, y = 0, jump = false, photo = false, source = null;
+    const out = { active: false, source: null, steer: 0, gas: 0, brake: 0, confirm: false, back: false, photo: false, reset: false };
 
     const pad = pads.find((p) => p.index === padOfSlot[s]);
     if (pad) {
-      source = 'pad';
-      x = pad.axes[0] ?? 0;
-      y = pad.axes[1] ?? 0;
-      if (Math.hypot(x, y) < DEADZONE) { x = 0; y = 0; }
-      // Styrkors (standardlayout: 12 upp, 13 ner, 14 vänster, 15 höger)
-      const b = (i) => pad.buttons[i]?.pressed;
+      out.source = 'pad';
+      const b = (i) => !!pad.buttons[i]?.pressed;
+      const v = (i) => pad.buttons[i]?.value ?? 0;
+      let x = pad.axes[0] ?? 0;
+      x = Math.abs(x) < DEADZONE ? 0 : (x - Math.sign(x) * DEADZONE) / (1 - DEADZONE);
       if (b(14)) x = -1;
       if (b(15)) x = 1;
-      if (b(12)) y = -1;
-      if (b(13)) y = 1;
-      jump = !!b(0);
-      photo = !!b(3); // Y / triangel
+      out.steer = x;
+      out.gas = Math.max(v(7), b(0) ? 1 : 0);
+      out.brake = v(6);
+      out.confirm = b(0);
+      out.back = b(1);
+      out.reset = b(2);
+      out.photo = b(3);
     }
 
     const k = KEYS[s];
-    const kx = (held.has(k.right) ? 1 : 0) - (held.has(k.left) ? 1 : 0);
-    const ky = (held.has(k.down) ? 1 : 0) - (held.has(k.up) ? 1 : 0);
-    const kj = held.has(k.jump);
-    const kp = held.has(k.photo);
-    if (kx || ky || kj || kp) {
-      source ??= 'keys';
-      if (kx || ky) { x = kx; y = ky; }
-      jump = jump || kj;
-      photo = photo || kp;
+    const on = (name) => held.has(k[name]);
+    if (Object.values(k).some((code) => held.has(code))) keysJoined[s] = true;
+    if (keysJoined[s]) {
+      out.source ??= 'keys';
+      const kx = (on('right') ? 1 : 0) - (on('left') ? 1 : 0);
+      if (kx) out.steer = kx;
+      if (on('gas')) out.gas = 1;
+      if (on('brake')) out.brake = 1;
+      out.confirm ||= on('confirm') || on('gas');
+      out.back ||= on('back');
+      out.reset ||= on('reset');
+      out.photo ||= on('photo');
     }
 
-    const len = Math.hypot(x, y);
-    if (len > 1) { x /= len; y /= len; }
-    return { active: source !== null, x, y, jump, photo, source };
+    out.active = out.source !== null;
+    return out;
   });
 }

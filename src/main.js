@@ -1,177 +1,278 @@
 import * as THREE from 'three';
-import { Bear } from './bear.js';
+import { Bus, BUS_TYPES } from './buses.js';
+import { buildWorld, updateCones, BOUNDS } from './world.js';
+import { toon, ink } from './style.js';
 import { pollInput } from './input.js';
 import { capture, savePhoto } from './photos.js';
 import { VERSION } from './version.js';
 
-const ARENA = 8.5; // ängens radie som nallarna håller sig inom
-const PLAYER_SPEED = 4.2;
+const $ = (id) => document.getElementById(id);
 
-// --- Scen -----------------------------------------------------------------
+// --- Scen -------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xbfe6ff);
-scene.fog = new THREE.Fog(0xbfe6ff, 28, 55);
-
-const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-
-scene.add(new THREE.HemisphereLight(0xffffff, 0x9fd68a, 1.6));
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
-sun.position.set(6, 14, 8);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 });
-sun.shadow.radius = 4;
-scene.add(sun);
-
-const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(40, 64),
-  new THREE.MeshStandardMaterial({ color: 0xa8e08f, roughness: 1 }),
-);
-ground.rotation.x = -Math.PI / 2;
-ground.receiveShadow = true;
-scene.add(ground);
-
-const meadow = new THREE.Mesh(
-  new THREE.CircleGeometry(ARENA + 1, 64),
-  new THREE.MeshStandardMaterial({ color: 0xc4eda6, roughness: 1 }),
-);
-meadow.rotation.x = -Math.PI / 2;
-meadow.position.y = 0.01;
-meadow.receiveShadow = true;
-scene.add(meadow);
-
-// Blommor som pynt
-{
-  const geo = new THREE.SphereGeometry(0.09, 8, 6);
-  const colors = [0xffffff, 0xffd84d, 0xff9ec4, 0xc9a6ff];
-  for (let i = 0; i < 70; i++) {
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colors[i % colors.length] }));
-    const a = Math.random() * Math.PI * 2;
-    const r = Math.sqrt(Math.random()) * 16;
-    m.position.set(Math.cos(a) * r, 0.07, Math.sin(a) * r);
-    m.scale.y = 0.6;
-    scene.add(m);
-  }
-}
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 900);
+const world = buildWorld(scene);
 
 function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h);
-  camera.aspect = w / h;
-  // Backa kameran på smala skärmar så att hela ängen syns.
-  const back = Math.max(1, 1.7 / camera.aspect);
-  camera.position.set(0, 14 * back, 17 * back);
-  camera.lookAt(0, 0.3, 0.5);
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
 resize();
 
-// --- Nallar ---------------------------------------------------------------
-const bears = [];
-
-function spawn(color, size, x, z) {
-  const bear = new Bear(color, size);
-  bear.pos.set(x, 0, z);
-  bear.group.rotation.y = Math.random() * Math.PI * 2;
-  scene.add(bear.group);
-  bears.push(bear);
-  return bear;
-}
-
-function randomSpot(maxR = ARENA - 1) {
-  const a = Math.random() * Math.PI * 2;
-  const r = Math.sqrt(Math.random()) * maxR;
-  return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r);
-}
-
-// Nallar som sköter sig själva
-const NPC_COLORS = [0xf2b84b, 0x8fd18a, 0xb48ee6, 0xf29ac0, 0xc98d5a, 0x6fd0c8, 0xf5f0e6, 0xf08a4b];
-const npcs = NPC_COLORS.map((color) => {
-  const p = randomSpot();
-  const bear = spawn(color, 0.7 + Math.random() * 0.35, p.x, p.y);
-  return { bear, state: 'idle', timer: Math.random() * 2, target: p, speed: 1 + Math.random() * 0.9 };
+// Utställningsbussar framför garaget
+BUS_TYPES.forEach((type, i) => {
+  const bus = new Bus(type);
+  bus.addTo(scene);
+  bus.place((i - (BUS_TYPES.length - 1) / 2) * 14.5, -64, 0);
 });
 
-function updateNpc(npc, dt) {
-  const { bear } = npc;
-  npc.timer -= dt;
-  bear.wave = THREE.MathUtils.damp(bear.wave, npc.state === 'wave' ? 1 : 0, 8, dt);
+// --- Spelare ----------------------------------------------------------------
+const SPAWN = [[-7, 36], [7, 36]];
+const players = [
+  { name: 'Spelare 1', el: $('slot0'), keys: 'W/S gas & broms · A/D styr · Q byt buss · R koner · F foto', join: 'WASD' },
+  { name: 'Spelare 2', el: $('slot1'), keys: 'Pilar gas, broms & styr · Backsteg byt buss · P foto', join: 'piltangenterna' },
+].map((p, i) => ({ ...p, index: i, state: 'none', choice: i, bus: null, prev: {}, hud: '' }));
 
-  if (npc.state === 'walk') {
-    const dx = npc.target.x - bear.pos.x, dz = npc.target.y - bear.pos.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist < 0.3 || npc.timer <= 0) {
-      npc.state = 'idle';
-      npc.timer = 0.5 + Math.random() * 2;
-    } else {
-      bear.vel.set((dx / dist) * npc.speed, (dz / dist) * npc.speed);
-      return;
-    }
-  }
-  bear.vel.set(0, 0);
-  if (npc.state === 'spin') bear.group.rotation.y += dt * 7;
-
-  if (npc.timer <= 0) {
-    const roll = Math.random();
-    if (roll < 0.6) {
-      npc.state = 'walk';
-      npc.target = randomSpot();
-      npc.timer = 8;
-    } else if (roll < 0.75) {
-      npc.state = 'wave';
-      npc.timer = 1.6;
-    } else if (roll < 0.88) {
-      npc.state = 'spin';
-      npc.timer = 0.9;
-    } else {
-      npc.state = 'idle';
-      npc.timer = 0.6;
-      bear.jump();
-    }
-  }
+function giveBus(player) {
+  if (player.bus) player.bus.removeFrom(scene);
+  player.bus = new Bus(BUS_TYPES[player.choice]);
+  player.bus.addTo(scene);
+  player.bus.place(...SPAWN[player.index], Math.PI);
 }
 
-// Spelarnas nallar: blå och röd. De dyker upp när någon går med.
-const PLAYERS = [
-  { color: 0x3f8be0, name: 'Blå nalle', keys: 'WASD + mellanslag', jumpKey: 'Mellanslag', photoKey: 'F', start: [-2.5, 3] },
-  { color: 0xe2504c, name: 'Röd nalle', keys: 'piltangenter + Enter', jumpKey: 'Enter', photoKey: 'P', start: [2.5, 3] },
-].map((p, i) => ({ ...p, bear: null, el: document.getElementById(`slot${i}`), shown: null }));
+function updatePlayers(dt, inputs) {
+  for (const player of players) {
+    const input = inputs[player.index];
+    const pressed = (name) => input[name] && !player.prev[name];
+    const dir = input.steer > 0.5 ? 1 : input.steer < -0.5 ? -1 : 0;
+
+    if (player.state === 'none' && input.active) {
+      player.state = 'choosing';
+      giveBus(player);
+      input.confirm = false; // knappen som gick med ska inte också välja buss
+      player.prev.confirm = true;
+    } else if (player.state === 'choosing') {
+      if (dir && dir !== player.prev.dir) {
+        player.choice = (player.choice + dir + BUS_TYPES.length) % BUS_TYPES.length;
+        giveBus(player);
+      }
+      if (pressed('confirm')) player.state = 'driving';
+      player.bus.update(dt, null);
+    } else if (player.state === 'driving') {
+      if (pressed('back')) {
+        player.state = 'choosing';
+        giveBus(player);
+      } else {
+        player.bus.update(dt, input);
+      }
+      if (pressed('reset')) world.resetCones();
+    }
+    if (pressed('photo') && player.state !== 'none') photoBy ??= player.name;
+    player.prev = { ...input, dir };
+    updateHud(player, input);
+  }
+}
 
 function updateHud(player, input) {
-  const key = player.bear ? `in:${input.source}` : 'out';
-  if (player.shown === key) return;
-  player.shown = key;
-  player.el.classList.toggle('joined', !!player.bear);
-  player.el.innerHTML = player.bear
-    ? `${player.name} är med!<small>${input.source === 'pad' ? 'Handkontroll · A = hoppa · Y = fota' : `Tangentbord · ${player.jumpKey} = hoppa · ${player.photoKey} = fota`}</small>`
-    : `${player.name}<small>Tryck på en knapp på handkontrollen<br>eller ${player.keys}</small>`;
+  const pad = input.source === 'pad';
+  let html;
+  if (player.state === 'none') {
+    html = `<div class="who">${player.name}</div><h2 class="comic">Tryck på en knapp!</h2><small>Handkontroll, eller ${player.join} på tangentbordet</small>`;
+  } else {
+    const t = player.bus.type;
+    if (player.state === 'choosing') {
+      html = `<div class="who">${player.name} väljer buss</div><h2 class="comic">◀ ${t.name} ▶</h2><small>${t.blurb}</small>`
+        + `<small>${pad ? 'Spak vänster/höger = byt · A = kör' : 'Vänster/höger = byt · gas = kör'}</small>`;
+    } else {
+      const kmh = Math.round(Math.abs(player.bus.speed) * 3.6);
+      html = `<div class="who">${player.name}</div><h2 class="comic"><span class="big">${kmh} km/h</span>${t.name}</h2>`
+        + `<small>${pad ? 'RT gas · LT broms/back · B byt buss · X koner · Y foto' : player.keys}</small>`;
+    }
+  }
+  if (html !== player.hud) player.el.innerHTML = player.hud = html;
 }
 
-// --- Kamera: ta foto som hamnar i historiken ------------------------------
-let photoBy = null; // namnet på den som just tryckte på fotoknappen
+// --- Krockar ----------------------------------------------------------------
+const POWS = ['PANG!', 'DUNS!', 'KRASCH!', 'SMACK!', 'OJ!', 'BONK!', 'AJ!'];
+const pows = [];
+let lastPow = 0;
+
+function pow(x, z, time) {
+  if (time - lastPow < 0.12 || pows.length > 8) return;
+  lastPow = time;
+  const el = document.createElement('div');
+  el.className = `pow comic${Math.random() < 0.4 ? ' alt' : ''}`;
+  el.textContent = POWS[Math.floor(Math.random() * POWS.length)];
+  $('pows').append(el);
+  pows.push({ el, pos: new THREE.Vector3(x, 2.5, z), until: time + 0.8 });
+}
+
+const projected = new THREE.Vector3();
+function updatePows(time) {
+  for (let i = pows.length - 1; i >= 0; i--) {
+    const p = pows[i];
+    if (time > p.until) { p.el.remove(); pows.splice(i, 1); continue; }
+    projected.copy(p.pos).project(camera);
+    p.el.style.left = `${(projected.x * 0.5 + 0.5) * innerWidth}px`;
+    p.el.style.top = `${(-projected.y * 0.5 + 0.5) * innerHeight}px`;
+  }
+}
+
+function collide(time) {
+  const buses = players.filter((p) => p.bus).map((p) => p.bus);
+  for (const bus of buses) {
+    // Avspärrningarna runt planen
+    let px = 0, pz = 0;
+    for (const c of bus.circles()) {
+      const ox = Math.max(0, Math.abs(c.x) + c.r - BOUNDS.x) * -Math.sign(c.x);
+      const oz = Math.max(0, Math.abs(c.z) + c.r - BOUNDS.z) * -Math.sign(c.z);
+      if (Math.abs(ox) > Math.abs(px)) px = ox;
+      if (Math.abs(oz) > Math.abs(pz)) pz = oz;
+    }
+    if (px || pz) {
+      bus.nudge(px, pz);
+      if (Math.abs(bus.speed) > 4) pow(bus.x, bus.z, time);
+      bus.speed *= 0.8;
+    }
+    // Koner
+    const circles = bus.circles();
+    const fx = Math.sin(bus.heading), fz = Math.cos(bus.heading);
+    for (const cone of world.cones) {
+      for (const c of circles) {
+        const dx = cone.x - c.x, dz = cone.z - c.z, d = Math.hypot(dx, dz) || 0.01;
+        const overlap = c.r + 0.3 - d;
+        if (overlap <= 0 || cone.y > 1.2) continue;
+        cone.x += (dx / d) * overlap;
+        cone.z += (dz / d) * overlap;
+        const v = Math.abs(bus.speed);
+        if (v > 1.2) {
+          cone.vx = fx * bus.speed * 1.15 + (dx / d) * (2 + v * 0.3);
+          cone.vz = fz * bus.speed * 1.15 + (dz / d) * (2 + v * 0.3);
+          cone.dir = Math.atan2(cone.vx, cone.vz);
+          if (!cone.fallen) {
+            cone.fallen = true;
+            cone.vy = 3 + v * 0.35;
+            pow(cone.x, cone.z, time);
+          }
+        }
+        break;
+      }
+    }
+  }
+  // Buss mot buss
+  for (let i = 0; i < buses.length; i++) for (let j = i + 1; j < buses.length; j++) {
+    const a = buses[i], b = buses[j];
+    let best = 0, bx = 0, bz = 0;
+    for (const ca of a.circles()) for (const cb of b.circles()) {
+      const dx = cb.x - ca.x, dz = cb.z - ca.z, d = Math.hypot(dx, dz) || 0.01;
+      const overlap = ca.r + cb.r - d;
+      if (overlap > best) { best = overlap; bx = dx / d; bz = dz / d; }
+    }
+    if (best > 0) {
+      a.nudge(-bx * best * 0.5, -bz * best * 0.5);
+      b.nudge(bx * best * 0.5, bz * best * 0.5);
+      if (Math.abs(a.speed) + Math.abs(b.speed) > 5) pow((a.x + b.x) / 2, (a.z + b.z) / 2, time);
+      a.speed *= 0.85;
+      b.speed *= 0.85;
+    }
+  }
+}
+
+// --- Dammoln när däcken får jobba --------------------------------------------
+const puffGeo = new THREE.SphereGeometry(1, 8, 6);
+const puffs = Array.from({ length: 36 }, () => {
+  const m = ink(new THREE.Mesh(puffGeo, toon(0xf6efdc)), 0.12);
+  m.visible = false;
+  scene.add(m);
+  return { m, life: 0, vx: 0, vz: 0 };
+});
+let puffIndex = 0;
+
+function updatePuffs(dt) {
+  for (const player of players) {
+    const bus = player.bus;
+    if (!bus || player.state !== 'driving') continue;
+    const sliding = Math.abs(bus.speed * bus.yawRate) > 6.2;
+    const launching = (player.prev.gas > 0.8 && Math.abs(bus.speed) < 5) || (player.prev.brake > 0.8 && bus.speed > 6);
+    if ((sliding || launching) && Math.random() < dt * 22) {
+      const p = puffs[puffIndex++ % puffs.length];
+      const side = Math.random() < 0.5 ? 1 : -1;
+      p.m.position.set(bus.x + Math.cos(bus.heading) * side, 0.3, bus.z - Math.sin(bus.heading) * side);
+      p.life = 1;
+      p.vx = -Math.sin(bus.heading) * bus.speed * 0.15 + (Math.random() - 0.5);
+      p.vz = -Math.cos(bus.heading) * bus.speed * 0.15 + (Math.random() - 0.5);
+      p.m.visible = true;
+    }
+  }
+  for (const p of puffs) {
+    if (p.life <= 0) continue;
+    p.life -= dt * 1.4;
+    p.m.position.x += p.vx * dt;
+    p.m.position.z += p.vz * dt;
+    p.m.position.y += dt * 0.8;
+    p.m.scale.setScalar(0.25 + Math.sin(Math.max(0, p.life) * Math.PI) * 0.6);
+    if (p.life <= 0) p.m.visible = false;
+  }
+}
+
+// --- Kamera -----------------------------------------------------------------
+const focus = new THREE.Vector3(0, 0, -40);
+let dist = 80;
+
+function updateCamera(dt, time) {
+  const buses = players.filter((p) => p.bus).map((p) => p.bus);
+  const want = new THREE.Vector3();
+  let wantDist;
+  if (!buses.length) {
+    want.set(Math.sin(time * 0.2) * 20, 2, -60); // visa upp bussarna vid garaget
+    wantDist = 54;
+  } else {
+    const centers = buses.map((b) => {
+      const mid = (b.type.frontEnd - b.type.rear) / 2 + (buses.length === 1 ? b.speed * 0.5 : 0);
+      return new THREE.Vector3(b.x + Math.sin(b.heading) * mid, 0, b.z + Math.cos(b.heading) * mid);
+    });
+    for (const c of centers) want.add(c);
+    want.divideScalar(centers.length);
+    const spread = Math.max(...centers.map((c) => c.distanceTo(want)));
+    wantDist = Math.min(170, 36 + spread * 1.9);
+  }
+  wantDist *= Math.max(1, 1.6 / camera.aspect);
+  const k = Math.min(1, dt * 2.5);
+  focus.lerp(want, k);
+  dist += (wantDist - dist) * k;
+  camera.position.set(focus.x, dist * 0.56, focus.z + dist * 0.83);
+  camera.lookAt(focus);
+  world.sun.target.position.copy(focus);
+  world.sun.position.set(focus.x + 45, 95, focus.z + 55);
+
+  const top = Math.max(0, ...players.filter((p) => p.state === 'driving').map((p) => Math.abs(p.bus.speed) / p.bus.type.maxSpeed));
+  $('speed').style.opacity = Math.max(0, (top - 0.8) * 2.5);
+}
+
+// --- Foto -------------------------------------------------------------------
+let photoBy = null;
 let photoBusy = false;
-const flash = document.getElementById('flash');
-const toast = document.getElementById('toast');
-document.getElementById('version').textContent = `version ${VERSION} · historik`;
+$('version').textContent = `version ${VERSION} · historik`;
 
 async function takePhoto(by) {
   if (photoBusy) return;
   photoBusy = true;
   const pending = capture(renderer.domElement); // bilden läses av direkt
-  flash.classList.remove('go');
-  void flash.offsetWidth; // starta om blixtanimationen
-  flash.classList.add('go');
+  $('flash').classList.remove('go');
+  void $('flash').offsetWidth;
+  $('flash').classList.add('go');
   const blob = await pending;
+  const toast = $('toast');
   try {
     const where = await savePhoto(blob, by);
-    toast.textContent = `📸 ${by} tog ett foto! ${where === 'moln' ? 'Sparat i molnet.' : 'Sparat på den här datorn.'}`;
+    toast.textContent = `Klick! ${by} tog ett foto. ${where === 'moln' ? 'Sparat i molnet.' : 'Sparat på den här datorn.'}`;
   } catch {
     toast.textContent = 'Fotot kunde inte sparas i den här webbläsaren.';
   }
@@ -180,64 +281,30 @@ async function takePhoto(by) {
   setTimeout(() => { photoBusy = false; }, 500);
 }
 
-function updatePlayers(dt) {
-  const inputs = pollInput();
-  PLAYERS.forEach((player, i) => {
-    const input = inputs[i];
-    if (input.active && !player.bear) {
-      player.bear = spawn(player.color, 1.1, ...player.start);
-      player.bear.group.rotation.y = 0;
-      player.bear.pop = 0;
-      player.bear.group.scale.setScalar(0.001);
-    }
-    if (player.bear) {
-      const b = player.bear;
-      const tx = input.x * PLAYER_SPEED, tz = input.y * PLAYER_SPEED;
-      b.vel.x = THREE.MathUtils.damp(b.vel.x, tx, 14, dt);
-      b.vel.y = THREE.MathUtils.damp(b.vel.y, tz, 14, dt);
-      if (input.jump) b.jump();
-      if (input.photo && !player.photoHeld && !photoBy) photoBy = player.name;
-      player.photoHeld = input.photo;
-    }
-    if (input.active || !player.bear) updateHud(player, input);
-  });
-}
-
-// Nallar knuffar mjukt undan varandra och stannar på ängen.
-function separate() {
-  for (let i = 0; i < bears.length; i++) {
-    const a = bears[i];
-    for (let j = i + 1; j < bears.length; j++) {
-      const b = bears[j];
-      const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z;
-      const d = Math.hypot(dx, dz) || 0.001;
-      const overlap = a.radius + b.radius - d;
-      if (overlap > 0 && Math.abs(a.height - b.height) < 0.8) {
-        const px = (dx / d) * overlap * 0.5, pz = (dz / d) * overlap * 0.5;
-        a.pos.x -= px; a.pos.z -= pz;
-        b.pos.x += px; b.pos.z += pz;
-      }
-    }
-    const r = Math.hypot(a.pos.x, a.pos.z);
-    if (r > ARENA) {
-      a.pos.x *= ARENA / r;
-      a.pos.z *= ARENA / r;
-    }
-  }
-}
-
-// --- Spelloop -------------------------------------------------------------
+// --- Spelloop ---------------------------------------------------------------
 const clock = new THREE.Clock();
+let conesShown = '';
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
-  updatePlayers(dt);
-  for (const npc of npcs) updateNpc(npc, dt);
-  for (const bear of bears) bear.update(dt, time);
-  separate();
+  updatePlayers(dt, pollInput());
+  collide(time);
+  updateCones(world.cones, dt);
+  for (const p of players) p.bus?.sync();
+  updatePuffs(dt);
+  updateCamera(dt, time);
+  updatePows(time);
+
+  const anyone = players.some((p) => p.state !== 'none');
+  $('logo').classList.toggle('small', anyone);
+  $('cones').hidden = !anyone;
+  const fallen = world.cones.filter((c) => c.fallen).length;
+  const text = `Fällda koner <b class="comic">${fallen} / ${world.cones.length}</b>`;
+  if (text !== conesShown) $('cones').innerHTML = conesShown = text;
+
   renderer.render(scene, camera);
   if (photoBy) {
-    takePhoto(photoBy); // direkt efter render, medan bilden finns kvar i canvasen
+    takePhoto(photoBy);
     photoBy = null;
   }
 });
