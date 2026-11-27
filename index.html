@@ -67,6 +67,28 @@
       #settings .key.wide { padding: 1vh 1.6vh; font-size: 2.3vh; }
       #settings .key.sel { background: var(--yellow); transform: scale(1.15); box-shadow: 0.5vh 0.5vh 0 var(--ink); }
       #settings small { display: block; margin-top: 1.2vh; font-size: 1.8vh; }
+      /* Två chaufförer: skärmen delas på mitten. */
+      body.duo #gutter { display: block; bottom: calc(50vh - 0.6vh); }
+      body.duo .slot { width: 60vh; min-width: 40vh; }
+      body.duo .slot h2 { font-size: 3vh; }
+      body.duo .slot .big { font-size: 3.4vh; }
+      body.duo #driverBox { bottom: 52vh; left: auto; right: 3vh; }
+      body.duo #hostBox { bottom: 2vh; }
+      body.duo #blink { top: 10vh; }
+      #blink2 { position: fixed; left: 50%; top: 58vh; transform: translateX(-50%); font-size: 9vh; color: #5a4a20; -webkit-text-stroke: 0.4vh var(--ink); pointer-events: none; }
+      #blink2.on { color: #ffb400; text-shadow: 0 0 3vh #ffb400; }
+      #mapFrame2 { position: fixed; box-sizing: border-box; border: 0.5vh solid var(--ink); box-shadow: 0.8vh 0.8vh 0 var(--ink); display: none; pointer-events: none; }
+      /* Passagerarlistan: vart de ska och hur de mår */
+      .pax { position: fixed; left: 3vh; top: 33vh; width: 30vh; background: var(--paper); border: 0.5vh solid var(--ink); box-shadow: 0.8vh 0.8vh 0 var(--ink); padding: 0.8vh 1.2vh; font-size: 1.7vh; font-weight: 700; }
+      .pax[hidden] { display: none; }
+      .pax .head { letter-spacing: 0.06em; margin-bottom: 0.4vh; }
+      .pax .dest { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5vh; margin-top: 0.5vh; }
+      .pax .dest b { color: #fff; padding: 0.1vh 0.8vh; border: 0.3vh solid var(--ink); min-width: 11vh; text-align: center; }
+      .pax i { width: 1.8vh; height: 1.8vh; border-radius: 50%; border: 0.3vh solid var(--ink); }
+      .pax .m2 { background: #3fbf5f; } .pax .m1 { background: #f5c400; } .pax .m0 { background: #e23b2e; }
+      .pax .empty { font-weight: 400; text-transform: none; }
+      body.duo #pax1 { top: 10vh; }
+      body.duo #pax2 { top: 52.5vh; }
       #blink { position: fixed; left: 50%; top: 16vh; transform: translateX(-50%); font-size: 9vh; color: #5a4a20; -webkit-text-stroke: 0.4vh var(--ink); pointer-events: none; }
       #blink.on { color: #ffb400; text-shadow: 0 0 3vh #ffb400; }
       #version { position: fixed; top: 3vh; right: 3vh; font-size: 1.8vh; color: var(--ink); font-weight: 700; background: var(--paper); border: 0.4vh solid var(--ink); padding: 0.5vh 1.2vh; text-decoration: none; }
@@ -117,8 +139,8 @@
       #toast { left: 50%; bottom: 20vh; transform: translate(-50%, 2vh); opacity: 0; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; pointer-events: none; }
       #toast.show { opacity: 1; transform: translate(-50%, 0); }
       /* Med delad skärm: chaufförens skyltar i övre rutan, bussvärdens i den nedre. */
-      body.split #toast.driver { bottom: auto; top: 15vh; }
-      body.split #toast.host { bottom: 5vh; }
+      body.two #toast.driver { bottom: auto; top: 15vh; }
+      body.two #toast.host { bottom: 5vh; }
     </style>
   </head>
   <body>
@@ -135,6 +157,10 @@
     <div id="settings" hidden></div>
     <div class="caption" id="score" hidden></div>
     <div id="blink" class="comic"></div>
+    <div id="blink2" class="comic"></div>
+    <div id="mapFrame2"></div>
+    <div class="pax" id="pax1" hidden></div>
+    <div class="pax" id="pax2" hidden></div>
     <div class="caption" id="result" hidden></div>
     <a id="version" href="historik/">historik</a>
     <div class="caption slot" id="driverBox"></div>

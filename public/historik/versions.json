@@ -231,9 +231,21 @@
   {
     "version": 21,
     "date": "27 november 2026",
-    "time": "21:35",
+    "time": "21:33",
     "title": "Rutor som står still",
     "text": "Chaufförens textruta hoppade upp och ner eftersom texten ibland fick plats på en rad och ibland inte. Nu har rutorna fast bredd och varje text håller sig på en rad.",
-    "images": []
+    "images": [],
+    "sha": "3335d463910034413714779f77adac20bbf61f3c"
+  },
+  {
+    "version": 22,
+    "date": "27 november 2026",
+    "time": "21:55",
+    "title": "Två chaufförer",
+    "text": "Ett nytt spelläge: båda kör var sin buss, med skärmen delad på mitten. Spelare 1 har övre halvan och spelare 2 den nedre. På kartan väljer man läge med X: en spelare, chaufför och bussvärd, eller två chaufförer. De nöjda resenärerna räknas ihop mot samma mål. Chaufförer utan bussvärd får en lista till vänster som visar hur många som är ombord, vart de ska och hur de mår.",
+    "images": [
+      "v22-1.png",
+      "v22-2.png"
+    ]
   }
 ]

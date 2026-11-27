@@ -12,7 +12,8 @@ const CONE_REACH = 1.9; // hur långt bussvärden når, i meter
 const CONE_ANGLE = 0.55; // halva konens vinkel, i radianer
 
 export class Ride {
-  constructor(scene, world) {
+  constructor(scene, world, originZ = ORIGIN_Z) {
+    this.originZ = originZ; // var i scenen insidan ligger (varje buss har sin egen)
     this.scene = scene;
     this.world = world;
     this.camera = new THREE.PerspectiveCamera(26, 4, 0.5, 200);
@@ -32,11 +33,12 @@ export class Ride {
   }
 
   /** Ny bana: ny stad, nollställda räknare och väntande passagerare vid hållplatserna. */
-  setWorld(world) {
+  setWorld(world, fill = true) {
     this.world = world;
     this.happy = 0; this.unhappy = 0; this.smooth = true;
     this.doorsOpen = false; this.stop = null; this.lastStop = null; this.boardQueue = [];
-    for (const s of world.stops) this.fillStop(s, 2 + Math.floor(Math.random() * 2));
+    this.passengers = [];
+    if (fill) for (const s of world.stops) this.fillStop(s, 2 + Math.floor(Math.random() * 2));
   }
 
   fillStop(stop, count) {
@@ -55,7 +57,7 @@ export class Ride {
     this.passengers = [];
     this.doorsOpen = false; this.stop = null; this.boardQueue = [];
     const root = (this.root = new THREE.Group());
-    root.position.set(0, 0, ORIGIN_Z);
+    root.position.set(0, 0, this.originZ);
     this.scene.add(root);
     const body = toon(type.color);
 
@@ -164,8 +166,8 @@ export class Ride {
     this.camera.aspect = aspect;
     const t = Math.tan(THREE.MathUtils.degToRad(13));
     const D = Math.max((this.len * 1.2) / 2 / (t * aspect), 4.4 / (2 * t));
-    this.camera.position.set(this.len / 2, D * 0.74, ORIGIN_Z + D * 0.67);
-    this.camera.lookAt(this.len / 2, 0.75, ORIGIN_Z);
+    this.camera.position.set(this.len / 2, D * 0.74, this.originZ + D * 0.67);
+    this.camera.lookAt(this.len / 2, 0.75, this.originZ);
     this.camera.updateProjectionMatrix();
   }
 
@@ -452,7 +454,7 @@ export class Ride {
   /** Konens tre hörn i världen (spets, vänster, höger), i midjehöjd. */
   conePoints() {
     const h = this.host;
-    const at = (angle, dist) => new THREE.Vector3(h.u + Math.cos(angle) * dist, 0.8, ORIGIN_Z + h.v - Math.sin(angle) * dist);
+    const at = (angle, dist) => new THREE.Vector3(h.u + Math.cos(angle) * dist, 0.8, this.originZ + h.v - Math.sin(angle) * dist);
     const far = CONE_REACH / Math.cos(CONE_ANGLE);
     return [at(h.facing, -0.25), at(h.facing + CONE_ANGLE, far), at(h.facing - CONE_ANGLE, far)];
   }
