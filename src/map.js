@@ -34,6 +34,24 @@ function scenery() {
   return s;
 }
 
+/** Små vågor utspridda längs floden (inte en mittlinje, det har bara vägar). */
+function waves() {
+  const curve = (p0, p1, p2, p3, t) => {
+    const u = 1 - t;
+    return [0, 1].map((k) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]);
+  };
+  const parts = [[[-20, 520], [300, 420], [520, 640], [820, 500]], [[820, 500], [1120, 360], [1300, 300], [1620, 380]]];
+  let out = '';
+  parts.forEach((p, n) => {
+    for (let i = 0; i < 11; i++) {
+      const [x, y] = curve(...p, (i + 0.5) / 11);
+      const dy = [-24, 14, -6, 26, -18, 6][(i + n * 3) % 6], dx = [0, 14, -10][(i + n) % 3];
+      out += `<path d="M${(x + dx - 16).toFixed(0)} ${(y + dy).toFixed(0)} q8 -9 16 0 t16 0" fill="none" stroke="#dff5ff" stroke-width="4" stroke-linecap="round" opacity="0.85"/>`;
+    }
+  });
+  return out;
+}
+
 /** Rita kartan. selected = vald bana, unlocked = högsta upplåsta, stars = { bana: antal }. */
 export function drawMap(el, { selected, unlocked, stars, cloud, mode, canChange }) {
   const reached = NODES.slice(0, unlocked);
@@ -69,7 +87,7 @@ export function drawMap(el, { selected, unlocked, stars, cloud, mode, canChange 
     <rect width="1600" height="900" fill="#c8e6a0"/>
     <path d="M-20 520 C 300 420, 520 640, 820 500 S 1300 300, 1620 380" fill="none" stroke="#16111f" stroke-width="104"/>
     <path d="M-20 520 C 300 420, 520 640, 820 500 S 1300 300, 1620 380" fill="none" stroke="#4db5d8" stroke-width="92"/>
-    <path d="M-20 520 C 300 420, 520 640, 820 500 S 1300 300, 1620 380" fill="none" stroke="#bfeaff" stroke-width="4" stroke-dasharray="26 40" opacity="0.8"/>
+    ${waves()}
     ${scenery()}
     <polyline points="${points(NODES)}" fill="none" stroke="#16111f" stroke-width="46" stroke-linejoin="round" stroke-linecap="round"/>
     <polyline points="${points(NODES)}" fill="none" stroke="#6b667e" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>

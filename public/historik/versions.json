@@ -254,7 +254,9 @@
     "date": "27 november 2026",
     "time": "21:50",
     "title": "Vägen till kartan",
-    "text": "När bussen står still visar chaufförens ruta nu hur man tar sig tillbaka: B till garaget, och B en gång till för kartan. Tipset hade fallit bort i förra versionen.",
-    "images": []
+    "text": "När bussen står still visar chaufförens ruta nu hur man tar sig tillbaka: B till garaget, och B en gång till för kartan. Tipset hade fallit bort i förra versionen. Floden på kartan hade dessutom en streckad mittlinje, som en väg. Den har fått små vågor i stället.",
+    "images": [
+      "v23-1.png"
+    ]
   }
 ]
