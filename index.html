@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jans spel</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe6ff; }
+      body { font-family: ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; color: #4a3b2f; }
+      canvas { display: block; }
+      h1 {
+        position: fixed; top: 3vh; left: 0; right: 0; margin: 0; text-align: center;
+        font-size: 9vh; letter-spacing: 0.02em; color: #fff;
+        text-shadow: 0 0.6vh 0 #e58fb1, 0 1.2vh 2.5vh rgba(80, 50, 90, 0.35);
+        pointer-events: none;
+      }
+      .slot {
+        position: fixed; bottom: 4vh; padding: 1.6vh 2.4vh; border-radius: 3vh;
+        font-size: 2.8vh; font-weight: 700; background: rgba(255, 255, 255, 0.85);
+        border: 0.6vh solid var(--c); min-width: 34vh; text-align: center;
+        transition: transform 0.25s, background 0.25s;
+      }
+      .slot small { display: block; font-weight: 400; font-size: 2.1vh; margin-top: 0.4vh; }
+      .slot.joined { background: var(--c); color: #fff; transform: scale(1.06); }
+      #slot0 { left: 4vh; --c: #3f8be0; }
+      #slot1 { right: 4vh; --c: #e2504c; }
+    </style>
+  </head>
+  <body>
+    <h1>Jans spel</h1>
+    <div class="slot" id="slot0"></div>
+    <div class="slot" id="slot1"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
