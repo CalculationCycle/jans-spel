@@ -15,7 +15,7 @@
 
       /* Rastertryck och vinjett över hela bilden */
       #print {
-        position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: 0.12;
+        position: fixed; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: 0.05;
         background-image: radial-gradient(#3a2552 30%, transparent 32%); background-size: 5px 5px;
       }
       #vignette { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 22vh rgba(40, 14, 60, 0.55); }
@@ -38,17 +38,27 @@
       #logo.small { top: 3vh; left: 50%; transform: translate(-50%, 0) rotate(-1.5deg); padding: 0.6vh 2.4vh; }
       #logo.small b { font-size: 6vh; }
       #logo.small span { font-size: 1.7vh; }
-      #cones { top: 3vh; left: 3vh; background: var(--paper); }
-      #cones b { font-size: 3.6vh; font-weight: 400; }
+      #score { top: 3vh; left: 3vh; background: var(--paper); }
+      #score b { font-size: 3.6vh; font-weight: 400; margin-left: 0.6vh; }
       #version { position: fixed; top: 3vh; right: 3vh; font-size: 1.8vh; color: var(--ink); font-weight: 700; background: var(--paper); border: 0.4vh solid var(--ink); padding: 0.5vh 1.2vh; text-decoration: none; }
 
-      .slot { bottom: 4vh; min-width: 44vh; background: var(--paper); border-left: 2.4vh solid var(--c); }
-      .slot h2 { margin: 0; font-size: 4.4vh; font-weight: 400; line-height: 1.05; }
-      .slot .big { font-size: 5.4vh; float: right; margin-left: 2vh; }
-      .slot small { display: block; font-size: 1.75vh; font-weight: 700; margin-top: 0.4vh; opacity: 0.85; }
-      .slot .who { font-size: 1.6vh; letter-spacing: 0.2em; color: var(--c); }
-      #slot0 { left: 3vh; --c: #2f7fd1; transform: rotate(-1deg); }
-      #slot1 { right: 3vh; --c: #d8362a; transform: rotate(1deg); }
+      .slot { min-width: 46vh; max-width: 70vh; background: var(--paper); border-left: 2.4vh solid var(--c); padding: 0.8vh 1.6vh; transition: bottom 0.4s; }
+      .slot h2 { margin: 0; font-size: 3.8vh; font-weight: 400; line-height: 1.05; }
+      .slot .big { font-size: 4.4vh; float: right; margin-left: 2vh; }
+      .slot small { display: block; font-size: 1.6vh; font-weight: 700; margin-top: 0.3vh; opacity: 0.9; }
+      .slot .who { font-size: 1.5vh; letter-spacing: 0.2em; color: var(--c); }
+      .warn { color: #c0271c; }
+      #driverBox { left: 3vh; bottom: 3vh; --c: #2f7fd1; transform: rotate(-1deg); }
+      #hostBox { right: 3vh; bottom: 3vh; --c: #6b3fa0; transform: rotate(1deg); }
+      body.split #driverBox { bottom: 42.5vh; }
+      body.split #hostBox { bottom: 42.5vh; }
+      body.split .slot { min-width: 40vh; }
+      body.split .slot h2 { font-size: 3.2vh; }
+      body.split .slot .big { font-size: 3.6vh; }
+      /* Svart ram mellan serierutorna */
+      #gutter { position: fixed; left: 0; right: 0; bottom: calc(40vh - 0.6vh); height: 1.2vh; background: var(--ink); display: none; }
+      body.split #gutter { display: block; }
+      body.split #vignette { box-shadow: inset 0 0 14vh rgba(40, 14, 60, 0.45); }
 
       .pow {
         position: fixed; pointer-events: none; font-size: 7vh; color: var(--yellow); transform: translate(-50%, -50%);
@@ -75,11 +85,12 @@
     <div id="print"></div>
     <div id="vignette"></div>
     <div id="pows"></div>
-    <div class="caption comic" id="logo"><b>Jans spel</b><span>Övningsplanen</span></div>
-    <div class="caption" id="cones" hidden></div>
+    <div class="caption comic" id="logo"><b>Jans spel</b><span>Busskolan</span></div>
+    <div id="gutter"></div>
+    <div class="caption" id="score" hidden></div>
     <a id="version" href="historik/">historik</a>
-    <div class="caption slot" id="slot0"></div>
-    <div class="caption slot" id="slot1"></div>
+    <div class="caption slot" id="driverBox"></div>
+    <div class="caption slot" id="hostBox"></div>
     <div id="flash"></div>
     <div class="caption" id="toast"></div>
     <script type="module" src="/src/main.js"></script>

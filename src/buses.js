@@ -2,7 +2,7 @@
 // plus rutor, hjul och detaljer. Lokala axlar: +z framåt, +x vänster, origo
 // på marken vid bakaxeln.
 import * as THREE from 'three';
-import { toon, ink, box, canvasTexture, INK } from './style.js';
+import { toon, lacquer, glass, ink, box, canvasTexture, INK } from './style.js';
 
 const GLASS = 0x232a3d;
 const DARK = 0x2b2733;
@@ -31,7 +31,7 @@ function profileGeo(pts, width) {
 }
 
 function shell(parent, pts, width, color) {
-  const m = ink(new THREE.Mesh(profileGeo(pts, width), toon(color)), 0.1);
+  const m = ink(new THREE.Mesh(profileGeo(pts, width), lacquer(color)), 0.055);
   m.castShadow = true;
   parent.add(m);
   return m;
@@ -39,16 +39,25 @@ function shell(parent, pts, width, color) {
 
 /** Platta på sidan av bussen (ruta, list, dörr). sides: 'both', 'left' eller 'right'. */
 function side(parent, width, z0, z1, y0, y1, color, sides = 'both') {
+  const isGlass = color === GLASS;
   for (const sx of [1, -1]) {
     if ((sides === 'left' && sx < 0) || (sides === 'right' && sx > 0)) continue;
-    parent.add(box(0.08, y1 - y0, z1 - z0, toon(color), (sx * width) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+    const m = box(0.09, y1 - y0, z1 - z0, isGlass ? glass : toon(color), (sx * width) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    // Glas får en svart gummilist runt om och stolpar mellan rutorna.
+    if (isGlass) {
+      m.add(box(0.07, y1 - y0 + 0.12, z1 - z0 + 0.12, toon(0x0b0a0f)));
+      const n = Math.max(1, Math.round((z1 - z0) / 1.5));
+      for (let i = 1; i < n; i++) m.add(box(0.1, y1 - y0, 0.07, toon(0x0b0a0f), 0, 0, -(z1 - z0) / 2 + (i * (z1 - z0)) / n));
+    }
+    parent.add(m);
   }
 }
 
 /** Platta på fronten eller bakänden. tilt lutar den (för vindrutor). */
 function face(parent, z, y0, y1, w, mat, tilt = 0) {
-  const m = box(w, y1 - y0, 0.08, mat, 0, (y0 + y1) / 2, z);
+  const m = box(w, y1 - y0, 0.09, mat, 0, (y0 + y1) / 2, z);
   m.rotation.x = tilt;
+  if (mat === glass) m.add(box(w + 0.12, y1 - y0 + 0.12, 0.07, toon(0x0b0a0f)));
   parent.add(m);
   return m;
 }
@@ -75,7 +84,7 @@ function wheelPair(parent, z, width, r, steer = false) {
     const tyre = ink(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.36, 14), toon(TYRE)), 0.05);
     tyre.rotation.z = Math.PI / 2;
     tyre.castShadow = true;
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.4, 10), toon(0xb9b4c4));
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.4, 14), new THREE.MeshStandardMaterial({ color: 0xc9c6d2, roughness: 0.25, metalness: 0.9 }));
     hub.rotation.z = Math.PI / 2;
     pivot.add(tyre, hub);
     parent.add(pivot);
@@ -86,7 +95,7 @@ function wheelPair(parent, z, width, r, steer = false) {
 
 function lights(parent, zFront, zRear, width, yFront = 0.75, yRear = 1.0) {
   for (const sx of [1, -1]) {
-    parent.add(box(0.5, 0.24, 0.1, toon(0xfff2a8), sx * (width / 2 - 0.45), yFront, zFront));
+    parent.add(box(0.5, 0.24, 0.1, new THREE.MeshStandardMaterial({ color: 0xfff2a8, emissive: 0xfff2a8, emissiveIntensity: 0.6, roughness: 0.2 }), sx * (width / 2 - 0.45), yFront, zFront));
     parent.add(box(0.26, 0.6, 0.1, toon(0xe0322b), sx * (width / 2 - 0.3), yRear, zRear));
     parent.add(ink(box(0.12, 0.34, 0.2, toon(DARK), sx * (width / 2 + 0.2), 2.1, zFront - 0.6), 0.04)); // backspegel
   }
@@ -106,8 +115,8 @@ function buildMinibuss(body) {
   side(g, W, 0.55, 5.3, 1.45, 2.3, GLASS);
   side(g, W, 5.48, 6.15, 1.5, 2.2, GLASS);
   side(g, W, 3.42, 3.5, 0.82, 2.55, INK); // skjutdörrens skarv
-  face(g, 6.03, 1.62, 2.66, W - 0.2, toon(GLASS), -0.72);
-  face(g, 0, 1.5, 2.3, W - 0.5, toon(GLASS));
+  face(g, 6.03, 1.62, 2.66, W - 0.2, glass, -0.72);
+  face(g, 0, 1.5, 2.3, W - 0.5, glass);
   face(g, 7.4, 0.45, 0.95, W - 0.9, toon(DARK));
   lights(g, 7.36, 0, W, 1.1, 1.2);
   const front = wheelPair(body, 4.4, W, 0.4, true);
@@ -128,10 +137,10 @@ function buildStadsbuss(body) {
   side(g, W, 10.83, 10.87, 0.4, 2.6, 0x16a892, 'right');
   side(g, W, 6.13, 6.17, 0.4, 2.6, 0x16a892, 'right');
   for (const z of [2.6, 4.6, 7.4, 9.3]) side(g, W, z, z + 0.07, 1.25, 2.6, 0x0f7d6d);
-  face(g, 11.9, 1.2, 2.55, W - 0.25, toon(GLASS), 0.12);
+  face(g, 11.9, 1.2, 2.55, W - 0.25, glass, 0.12);
   face(g, 11.82, 2.62, 3.0, W - 0.5, signMat('1 ÖVNING'), 0.12);
   face(g, 12, 0.5, 1.05, W - 0.7, toon(0x161a26));
-  face(g, 0, 1.5, 2.6, W - 0.4, toon(GLASS));
+  face(g, 0, 1.5, 2.6, W - 0.4, glass);
   g.add(ink(box(1.6, 0.22, 2.6, toon(0x1fc4ab), 0, 3.2, 3), 0.05), ink(box(1.6, 0.22, 2.2, toon(0x1fc4ab), 0, 3.2, 8), 0.05));
   lights(g, 11.98, 0, W, 0.72, 1.3);
   const front = wheelPair(body, 5.9, W, 0.5, true);
@@ -192,10 +201,10 @@ function buildDubbeldackare(body) {
     p.rotation.y = (sx * Math.PI) / 2;
     g.add(p);
   }
-  face(g, 12.32, 2.75, 3.75, W - 0.3, toon(GLASS), 0.25);
-  face(g, 12.42, 1.1, 2.2, W - 0.3, toon(GLASS), 0.02);
+  face(g, 12.32, 2.75, 3.75, W - 0.3, glass, 0.25);
+  face(g, 12.42, 1.1, 2.2, W - 0.3, glass, 0.02);
   face(g, 12.5, 0.5, 0.95, W - 0.7, toon(0x161a26));
-  face(g, 0, 2.75, 3.6, W - 0.5, toon(GLASS));
+  face(g, 0, 2.75, 3.6, W - 0.5, glass);
   face(g, 0, 0.6, 1.5, W - 0.8, toon(DARK)); // motorgaller
   lights(g, 12.46, 0, W, 0.75, 1.9);
   const front = wheelPair(body, 6.5, W, 0.52, true);
@@ -216,7 +225,7 @@ function buildLedbuss(body, trailer) {
   side(g, W, 8.8, 10.0, 0.4, 2.55, 0x161a26, 'right');
   side(g, W, 3.6, 5.0, 0.4, 2.55, 0x161a26, 'right');
   for (const z of [2.2, 6.6]) side(g, W, z, z + 0.07, 1.3, 2.55, Yd);
-  face(g, 10.4, 1.2, 2.55, W - 0.25, toon(GLASS), 0.12);
+  face(g, 10.4, 1.2, 2.55, W - 0.25, glass, 0.12);
   face(g, 10.32, 2.62, 3.0, W - 0.5, signMat('811'), 0.12);
   face(g, 10.5, 0.5, 1.05, W - 0.7, toon(0x161a26));
   g.add(ink(box(1.6, 0.22, 3, toon(0xffd94a), 0, 3.2, 6), 0.05));
@@ -282,9 +291,9 @@ function buildNarbuss(body) {
     p.rotation.y = (sx * Math.PI) / 2;
     g.add(p);
   }
-  face(g, 6.36, 1.68, 2.62, W - 0.2, toon(GLASS), -0.55);
+  face(g, 6.36, 1.68, 2.62, W - 0.2, glass, -0.55);
   face(g, 6.02, 2.5, 2.82, W - 0.6, signMat('ANROP'), -0.1);
-  face(g, 0, 1.5, 2.5, W - 0.5, toon(GLASS));
+  face(g, 0, 1.5, 2.5, W - 0.5, glass);
   face(g, 0, 0.75, 1.25, W - 0.9, toon(0xf3e9a6)); // ljus skylt bak
   face(g, 7.65, 0.5, 1.0, W - 0.9, toon(DARK));
   lights(g, 7.61, 0, W, 1.1, 1.5);
@@ -295,23 +304,28 @@ function buildNarbuss(body) {
 
 export const BUS_TYPES = [
   {
-    id: 'minibuss', name: 'Minibuss', blurb: '7 meter · kvick och lättkörd', build: buildMinibuss,
+    id: 'minibuss',
+    interior: { len: 5.2, per: 1, doors: [4.2] }, color: 0xf1eee6, name: 'Minibuss', blurb: '7 meter · kvick och lättkörd', build: buildMinibuss,
     wheelbase: 4.4, rear: 1.5, frontEnd: 5.9, width: 2.05, maxSpeed: 19, accel: 6.5, maxSteer: 0.6, lean: 1,
   },
   {
-    id: 'narbuss', name: 'Närbuss', blurb: '7,5 meter · coolast i stan', build: buildNarbuss,
+    id: 'narbuss',
+    interior: { len: 5.6, per: 1, doors: [4.3] }, color: 0x1f9be0, name: 'Närbuss', blurb: '7,5 meter · coolast i stan', build: buildNarbuss,
     wheelbase: 4.3, rear: 1.7, frontEnd: 5.95, width: 2.2, maxSpeed: 18, accel: 5.5, maxSteer: 0.66, lean: 1.2,
   },
   {
-    id: 'stadsbuss', name: 'Stadsbuss', blurb: '12 meter · lagom svår', build: buildStadsbuss,
+    id: 'stadsbuss',
+    interior: { len: 10.6, per: 2, doors: [9.5, 5.2] }, color: 0x16a892, name: 'Stadsbuss', blurb: '12 meter · lagom svår', build: buildStadsbuss,
     wheelbase: 5.9, rear: 2.9, frontEnd: 9.1, width: 2.55, maxSpeed: 15, accel: 3.8, maxSteer: 0.72, lean: 1,
   },
   {
-    id: 'dubbeldackare', name: 'Dubbeldäckare', blurb: '12,5 meter · hög och vinglig', build: buildDubbeldackare,
+    id: 'dubbeldackare',
+    interior: { len: 10.8, per: 2, doors: [9.7] }, color: 0xd8362a, name: 'Dubbeldäckare', blurb: '12,5 meter · hög och vinglig', build: buildDubbeldackare,
     wheelbase: 6.5, rear: 3.1, frontEnd: 9.4, width: 2.55, maxSpeed: 13.5, accel: 3.2, maxSteer: 0.7, lean: 2.4,
   },
   {
-    id: 'ledbuss', name: 'Ledbuss', blurb: '18 meter · svårast, särskilt att backa', build: buildLedbuss,
+    id: 'ledbuss',
+    interior: { len: 16.5, per: 2, doors: [15.4, 10.4, 4.4], joint: 7.4 }, color: 0xf2c21a, name: 'Ledbuss', blurb: '18 meter · svårast, särskilt att backa', build: buildLedbuss,
     wheelbase: 6.4, rear: 1.6, frontEnd: 8.9, width: 2.55, maxSpeed: 14, accel: 3, maxSteer: 0.72, lean: 1,
     hitch: 2.2, trailerAxle: 4.3, trailerLen: 7.3,
   },
@@ -330,6 +344,7 @@ export class Bus {
     this.frontWheels = built.front;
     this.x = 0; this.z = 0; this.heading = 0; this.trailerHeading = 0;
     this.speed = 0; this.steer = 0; this.yawRate = 0; this.accel = 0;
+    this.locked = false;
   }
 
   addTo(scene) {
@@ -356,12 +371,16 @@ export class Bus {
   update(dt, input) {
     const t = this.type;
     const before = this.speed;
-    const gas = input?.gas ?? 0, brake = input?.brake ?? 0;
+    // Med öppna dörrar står bussen still.
+    const gas = this.locked ? 0 : input?.gas ?? 0;
+    const brake = this.locked ? 1 : input?.brake ?? 0;
+    if (this.locked && this.speed < 0.3) this.speed = Math.max(0, this.speed);
 
     if (gas > 0 && this.speed < t.maxSpeed) this.speed += gas * t.accel * (this.speed < 0 ? 2.5 : 1) * dt;
     if (brake > 0) {
       if (this.speed > 0.3) this.speed = Math.max(0, this.speed - brake * 11 * dt);
-      else if (this.speed > -t.maxSpeed * 0.35) this.speed -= brake * t.accel * 0.8 * dt;
+      else if (!this.locked && this.speed > -t.maxSpeed * 0.35) this.speed -= brake * t.accel * 0.8 * dt;
+      else if (this.locked) this.speed = 0;
     }
     // Rullmotstånd och luftmotstånd
     this.speed -= this.speed * 0.06 * dt;

@@ -64,6 +64,19 @@
       "v6-1.png",
       "v6-2.png",
       "v6-3.png"
+    ],
+    "sha": "b4c8fe2dc13a7f57510ae31ae76e6236d032222a"
+  },
+  {
+    "version": 7,
+    "date": "27 november 2026",
+    "time": "20:40",
+    "title": "Chaufför och bussvärd",
+    "text": "Nu är det ett samarbetsspel. En kör bussen, den andra är bussvärd och ser bussen inifrån i en egen ruta: kollar biljetter, säger till den som ställer sig upp, väcker den som somnat och ger klartecken för avgång. Tre hållplatser med väntande passagerare. Kör chauffören ryckigt ramlar folk omkull. Bussarna står i ett riktigt garage som man kör ut ur, lacken är blank och rutorna speglar himlen.",
+    "images": [
+      "v7-1.png",
+      "v7-2.png",
+      "v7-3.png"
     ]
   }
 ]

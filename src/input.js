@@ -1,14 +1,15 @@
 // Två spelarplatser. Handkontroller delas ut i den ordning de trycker på en knapp.
 // Tangentbord är reserv: WASD-sidan för spelare 1, piltangenterna för spelare 2.
 //
-// Handkontroll: vänster spak styr, RT eller A gasar, LT bromsar/backar,
-//               B byter buss, X ställer upp konerna, Y fotar.
+// Chaufför:  vänster spak styr, RT eller A gasar, LT bromsar/backar, B byter buss.
+// Bussvärd:  vänster spak går, A hjälper passagerare, X ger klartecken.
+// Båda:      Y fotar, LB/RB byter roll, Back ställer upp konerna.
 
 const DEADZONE = 0.15;
 
 const KEYS = [
-  { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', confirm: 'Space', back: 'KeyQ', photo: 'KeyF', reset: 'KeyR' },
-  { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', confirm: 'Enter', back: 'Backspace', photo: 'KeyP', reset: 'Delete' },
+  { gas: 'KeyW', brake: 'KeyS', left: 'KeyA', right: 'KeyD', confirm: 'Space', back: 'KeyQ', photo: 'KeyF', bell: 'KeyR', swap: 'KeyE', reset: 'KeyC' },
+  { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', confirm: 'Enter', back: 'Backspace', photo: 'KeyP', bell: 'KeyL', swap: 'KeyO', reset: 'KeyC' },
 ];
 
 const held = new Set();
@@ -39,7 +40,7 @@ export function pollInput() {
   }
 
   return [0, 1].map((s) => {
-    const out = { active: false, source: null, steer: 0, gas: 0, brake: 0, confirm: false, back: false, photo: false, reset: false };
+    const out = { active: false, source: null, steer: 0, moveY: 0, gas: 0, brake: 0, confirm: false, back: false, photo: false, reset: false, bell: false, swap: false };
 
     const pad = pads.find((p) => p.index === padOfSlot[s]);
     if (pad) {
@@ -53,10 +54,17 @@ export function pollInput() {
       out.steer = x;
       out.gas = Math.max(v(7), b(0) ? 1 : 0);
       out.brake = v(6);
+      let y = pad.axes[1] ?? 0;
+      y = Math.abs(y) < DEADZONE ? 0 : (y - Math.sign(y) * DEADZONE) / (1 - DEADZONE);
+      if (b(12)) y = -1;
+      if (b(13)) y = 1;
+      out.moveY = y;
       out.confirm = b(0);
       out.back = b(1);
-      out.reset = b(2);
+      out.bell = b(2);
       out.photo = b(3);
+      out.swap = b(4) || b(5);
+      out.reset = b(8);
     }
 
     const k = KEYS[s];
@@ -68,7 +76,11 @@ export function pollInput() {
       if (kx) out.steer = kx;
       if (on('gas')) out.gas = 1;
       if (on('brake')) out.brake = 1;
-      out.confirm ||= on('confirm') || on('gas');
+      const ky = (on('brake') ? 1 : 0) - (on('gas') ? 1 : 0);
+      if (ky) out.moveY = ky;
+      out.confirm ||= on('confirm');
+      out.bell ||= on('bell');
+      out.swap ||= on('swap');
       out.back ||= on('back');
       out.reset ||= on('reset');
       out.photo ||= on('photo');

@@ -2,6 +2,10 @@
 import * as THREE from 'three';
 import { toon, ink, box, canvasTexture, INK } from './style.js';
 
+/** Garaget: öppningen mot planen och hur djupt det är. */
+export const GARAGE = { halfWidth: 36.5, back: -79, bayZ: -66, bayX: (i, n) => (i - (n - 1) / 2) * 14.5 };
+import { Person, randomLook } from './people.js';
+
 export const BOUNDS = { x: 74, z: 49 };
 const PAINT = 0xf5d90a;
 
@@ -68,8 +72,10 @@ export function buildWorld(scene) {
   });
   scene.fog = new THREE.Fog(0xd9552b, 170, 420);
 
-  scene.add(new THREE.HemisphereLight(0xfff0c0, 0x5b3f7a, 1.5));
-  const sun = new THREE.DirectionalLight(0xffe2a8, 2.4);
+  scene.add(new THREE.HemisphereLight(0xfff0c0, 0x5b3f7a, 0.55));
+  const sun = new THREE.DirectionalLight(0xffe9c0, 2.6);
+  sun.shadow.radius = 3;
+  sun.shadow.bias = -0.0005;
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 260 });
@@ -80,9 +86,27 @@ export function buildWorld(scene) {
   wasteland.position.y = -0.05;
   scene.add(wasteland);
 
+  // Asfalt med korn och fläckar
+  const grain = canvasTexture(256, 256, (c, w, h) => {
+    c.fillStyle = '#5a566c';
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5000; i++) {
+      const v = 70 + Math.random() * 50;
+      c.fillStyle = `rgba(${v},${v - 4},${v + 14},${0.25 + Math.random() * 0.4})`;
+      c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    }
+    for (let i = 0; i < 6; i++) {
+      c.fillStyle = 'rgba(30,26,40,0.10)';
+      c.beginPath();
+      c.ellipse(Math.random() * w, Math.random() * h, 20 + Math.random() * 40, 10 + Math.random() * 25, Math.random() * 3, 0, 7);
+      c.fill();
+    }
+  });
+  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+  grain.repeat.set(22, 15);
   const asphalt = new THREE.Mesh(
     new THREE.PlaneGeometry(BOUNDS.x * 2 + 6, BOUNDS.z * 2 + 6),
-    new THREE.MeshLambertMaterial({ color: 0x5d5873 }),
+    new THREE.MeshStandardMaterial({ map: grain, roughness: 0.92 }),
   );
   asphalt.rotation.x = -Math.PI / 2;
   asphalt.receiveShadow = true;
@@ -90,7 +114,6 @@ export function buildWorld(scene) {
 
   // Målade linjer
   outlineRect(scene, 0, 0, BOUNDS.x * 2 - 4, BOUNDS.z * 2 - 4, 0xf4f0e8);
-  for (const x of [-7, 7]) outlineRect(scene, x, 37, 5, 16); // startrutor
   for (let z = 26; z >= -34; z -= 4) paint(scene, 0.25, 2, -40, z);
   for (let z = 26; z >= -30; z -= 4) paint(scene, 0.25, 2, -58, z);
   paint(scene, 0.3, 46, 14, -8); // bowlingbanan
@@ -109,37 +132,81 @@ export function buildWorld(scene) {
     b.castShadow = true;
     scene.add(b);
   };
-  for (let x = -BOUNDS.x - 1; x <= BOUNDS.x + 1; x += 6) { barrier(x, BOUNDS.z + 2, true); barrier(x, -BOUNDS.z - 2, true); }
+  for (let x = -BOUNDS.x - 1; x <= BOUNDS.x + 1; x += 6) {
+    barrier(x, BOUNDS.z + 2, true);
+    if (Math.abs(x) > GARAGE.halfWidth + 3) barrier(x, -BOUNDS.z - 2, true); // öppet framför garaget
+  }
   for (let z = -BOUNDS.z + 3; z <= BOUNDS.z - 3; z += 6) { barrier(-BOUNDS.x - 2, z, false); barrier(BOUNDS.x + 2, z, false); }
 
-  // Garaget bortom planen
-  const garage = ink(box(110, 14, 22, toon(0x4b2f6b), 0, 7, -82), 0.25);
-  garage.castShadow = true;
-  scene.add(garage);
-  scene.add(ink(box(112, 1.6, 24, toon(0x2f1d47), 0, 14.6, -82), 0.2));
-  for (let i = -3; i <= 3; i++) scene.add(ink(box(11, 9.5, 0.5, toon(0x2e8f6a), i * 14.5, 4.75, -70.9), 0.15));
-  const sign = new THREE.Mesh(
-    new THREE.PlaneGeometry(40, 5),
-    new THREE.MeshBasicMaterial({
-      map: canvasTexture(1024, 128, (c, w, h) => {
-        c.fillStyle = '#f5d90a';
-        c.fillRect(0, 0, w, h);
-        c.lineWidth = 12;
-        c.strokeStyle = '#16111f';
-        c.strokeRect(6, 6, w - 12, h - 12);
-        c.fillStyle = '#16111f';
-        c.font = '900 92px Impact, "Arial Black", sans-serif';
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.fillText('JANS BUSSGARAGE', w / 2, h / 2 + 6);
+  // Garaget: öppet mot planen, med fem platser, stålbalkar och glastak
+  {
+    const G = GARAGE, front = -BOUNDS.z - 4, depth = front - (G.back - 2), H = 8;
+    const midZ = (front + G.back - 2) / 2;
+    const concrete = new THREE.Mesh(new THREE.PlaneGeometry(G.halfWidth * 2 + 2, depth + 6), new THREE.MeshStandardMaterial({ color: 0x8b8798, roughness: 0.85 }));
+    concrete.rotation.x = -Math.PI / 2;
+    concrete.position.set(0, 0.015, midZ + 2);
+    concrete.receiveShadow = true;
+    scene.add(concrete);
+    const wall = toon(0x57406f), steel = new THREE.MeshStandardMaterial({ color: 0x3a3745, roughness: 0.4, metalness: 0.7 });
+    const add = (m) => { m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; };
+    add(ink(box(G.halfWidth * 2 + 2, H, 1, wall, 0, H / 2, G.back - 2), 0.12)); // bakvägg
+    for (const sx of [-1, 1]) add(ink(box(1, H, depth, wall, sx * (G.halfWidth + 0.5), H / 2, midZ), 0.12));
+    for (let i = 0; i <= 5; i++) { // pelare mellan platserna
+      const x = -G.halfWidth + 0.25 + (i * (G.halfWidth * 2 - 0.5)) / 5;
+      if (i > 0 && i < 5) add(ink(box(0.7, H, 0.7, steel, x, H / 2, front), 0.06));
+      add(box(0.5, 0.5, depth, steel, x, H + 0.25, midZ)); // takbalk längs med
+    }
+    for (let z = front; z >= G.back - 2; z -= depth / 4) add(box(G.halfWidth * 2 + 2, 0.5, 0.5, steel, 0, H + 0.25, z));
+    const roof = box(G.halfWidth * 2 + 2, 0.12, depth, new THREE.MeshPhysicalMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.2 }), 0, H + 0.55, midZ);
+    scene.add(roof);
+    // Lysrör och platsnummer
+    for (let i = 0; i < 5; i++) {
+      const x = G.bayX(i, 5);
+      scene.add(box(0.3, 0.12, 9, new THREE.MeshBasicMaterial({ color: 0xfff6d8 }), x, H - 0.1, midZ));
+      if (i % 2 === 0) {
+        const lamp = new THREE.PointLight(0xfff0c8, 90, 40, 1.6);
+        lamp.position.set(x, H - 1, midZ);
+        scene.add(lamp);
+      }
+      const num = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({
+        transparent: true,
+        map: canvasTexture(128, 128, (c) => {
+          c.fillStyle = '#f5d90a';
+          c.font = '900 110px Impact, "Arial Black", sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(String(i + 1), 64, 70);
+        }),
+      }));
+      num.rotation.x = -Math.PI / 2;
+      num.position.set(x, 0.04, front + 4.5);
+      scene.add(num);
+      paint(scene, 0.2, depth - 2, x - 7.25, midZ, 0xf5d90a);
+    }
+    paint(scene, 0.2, depth - 2, G.halfWidth - 0.3, midZ, 0xf5d90a);
+    // Skylt ovanför infarten
+    add(ink(box(G.halfWidth * 2 + 2, 2.2, 0.6, toon(0x2f1d47), 0, H + 1.9, front), 0.1));
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(30, 1.9),
+      new THREE.MeshBasicMaterial({
+        map: canvasTexture(1024, 64, (c, w, h) => {
+          c.fillStyle = '#f5d90a';
+          c.fillRect(0, 0, w, h);
+          c.fillStyle = '#16111f';
+          c.font = '900 54px Impact, "Arial Black", sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText('JANS BUSSGARAGE', w / 2, h / 2 + 3);
+        }),
       }),
-    }),
-  );
-  sign.position.set(0, 12, -70.8);
-  scene.add(sign);
+    );
+    sign.position.set(0, H + 1.9, front + 0.32);
+    scene.add(sign);
+  }
 
   // Lyktstolpar
   for (const x of [-60, -20, 20, 60]) for (const z of [-BOUNDS.z - 4, BOUNDS.z + 4]) {
+    if (z < 0 && Math.abs(x) < GARAGE.halfWidth) continue;
     scene.add(ink(box(0.4, 11, 0.4, toon(0x2b2733), x, 5.5, z), 0.07));
     scene.add(ink(box(0.6, 0.4, 3.2, toon(0xfff2a8), x, 11, z - Math.sign(z) * 1.4), 0.07));
   }
@@ -173,7 +240,61 @@ export function buildWorld(scene) {
     for (const c of cones) Object.assign(c, { x: c.home[0], z: c.home[1], vx: 0, vz: 0, y: 0, vy: 0, fallen: false, tilt: 0 });
   };
 
-  return { sun, cones, resetCones };
+  // Hållplatser: en markerad ruta, en kur och en skylt med bokstav
+  const stops = [
+    { name: 'A', x: 0, z: 43.5, side: [0, 1] },
+    { name: 'B', x: 68.5, z: 2, side: [1, 0] },
+    { name: 'C', x: -68.5, z: 4, side: [-1, 0] },
+  ].map((s) => {
+    const alongX = s.side[0] === 0;
+    outlineRect(scene, s.x, s.z, alongX ? 17 : 5, alongX ? 5 : 17, 0x4db5ff);
+    paint(scene, alongX ? 16.5 : 4.5, alongX ? 4.5 : 16.5, s.x, s.z, 0x4a5f8a).position.y = 0.02;
+    const kur = new THREE.Group();
+    kur.add(ink(box(5.4, 0.18, 1.7, toon(0x2f7fd1), 0, 2.5, 0), 0.06));
+    kur.add(box(5.2, 2.3, 0.08, new THREE.MeshBasicMaterial({ color: 0x8fd0ff, transparent: true, opacity: 0.45 }), 0, 1.25, -0.75));
+    for (const x of [-2.6, 2.6]) kur.add(ink(box(0.14, 2.5, 0.14, toon(0x2b2733), x, 1.25, -0.75), 0.04));
+    kur.add(ink(box(3.6, 0.12, 0.5, toon(0xf2c230), 0, 0.5, -0.4), 0.04));
+    kur.position.set(s.x + s.side[0] * 3.9, 0, s.z + s.side[1] * 3.9);
+    kur.rotation.y = Math.atan2(-s.side[0], -s.side[1]);
+    kur.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+    scene.add(kur);
+    const plate = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: canvasTexture(128, 128, (c) => {
+        c.fillStyle = '#f5d90a';
+        c.strokeStyle = '#16111f';
+        c.lineWidth = 12;
+        c.fillRect(8, 8, 112, 112);
+        c.strokeRect(8, 8, 112, 112);
+        c.fillStyle = '#16111f';
+        c.font = '900 96px Bangers, Impact, "Arial Black", sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(s.name, 64, 70);
+      }),
+    }));
+    plate.scale.setScalar(3);
+    plate.position.set(kur.position.x, 5.2, kur.position.z);
+    scene.add(plate, ink(box(0.16, 4, 0.16, toon(0x2b2733), kur.position.x, 2, kur.position.z), 0.04));
+    return { ...s, waiting: [], refill: 0 };
+  });
+
+  /** Ställ en väntande passagerare vid hållplatsen. dest = hållplatsen hen ska till. */
+  const addWaiting = (stop, dest) => {
+    const person = new Person(randomLook());
+    const i = stop.waiting.length;
+    const tx = -stop.side[1], tz = stop.side[0];
+    person.group.position.set(
+      stop.x + stop.side[0] * 3.1 + tx * (i - 1.5) * 1.0,
+      0,
+      stop.z + stop.side[1] * 3.1 + tz * (i - 1.5) * 1.0,
+    );
+    person.group.rotation.y = Math.atan2(-stop.side[0], -stop.side[1]) - Math.PI / 2;
+    person.group.scale.setScalar(1.25); // lite större så att de syns från ovan
+    scene.add(person.group);
+    stop.waiting.push({ person, dest });
+  };
+
+  return { sun, cones, resetCones, stops, addWaiting };
 }
 
 /** Flytta koner som fått en knuff. Returnerar inget; krockarna sköts i main. */
