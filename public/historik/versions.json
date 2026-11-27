@@ -24,7 +24,7 @@
   {
     "version": 3,
     "date": "27 november 2026",
-    "time": "17:05",
+    "time": "17:01",
     "title": "Historiken",
     "text": "Den här sidan. Varje version får en beskrivning och skärmbilder, och de gamla versionerna går att spela igen.",
     "images": [
@@ -35,7 +35,7 @@
   {
     "version": 4,
     "date": "27 november 2026",
-    "time": "17:15",
+    "time": "17:05",
     "title": "Kameran",
     "text": "Nu kan nallarna fota! Tryck Y på handkontrollen (eller F respektive P på tangentbordet) så blixtrar det till och bilden sparas. Fotona dyker upp här i historiken under den version de togs i, på den dator där ni spelar.",
     "images": [
@@ -46,7 +46,7 @@
   {
     "version": 5,
     "date": "27 november 2026",
-    "time": "17:30",
+    "time": "17:09",
     "title": "Foton i molnet",
     "text": "Fotona kan nu sparas i en molntjänst (Supabase), så att de går att se från vilken dator eller mobil som helst. En familjekod, som skrivs in här på historiksidan, bestämmer vem som får spara och ta bort foton.",
     "images": [
@@ -57,7 +57,7 @@
   {
     "version": 6,
     "date": "27 november 2026",
-    "time": "18:10",
+    "time": "19:21",
     "title": "Bussarna",
     "text": "Nallarna fick ge plats åt bussar! Fem bussar att välja mellan: minibuss, närbuss, stadsbuss, dubbeldäckare och ledbuss, alla efter Jans idéskisser. Ny stil som en serietidning med tjocka tuschkonturer. På övningsplanen finns slalom, portar, bowling med koner, fickparkering och en rondell. Ledbussen har en riktig led, så den är lurig att backa.",
     "images": [
